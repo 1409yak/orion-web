@@ -1,6 +1,6 @@
 {
-  "version": "2.0.8",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.8/bundle.zip",
-  "checksum": "dae744ecb5d21c09339c97775807deca99fa469f3112698a324f0d9fdad9ce1c",
-  "notes": "Fixed group invites so new members see all channels, simplified invites to Friend Dropdown & Share by Link, and fixed mobile invite links showing localhost!"
+  "version": "2.0.9",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.9/bundle.zip",
+  "checksum": "1b4bb65b0cc47a2dac7064dda03647401fdfbc22a906a1e28497d17beea7e3b8",
+  "notes": "Fixed Check for Updates failing with a connection/CORS error!"
 }
