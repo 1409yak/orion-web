@@ -1,6 +1,6 @@
 {
-  "version": "2.0.7",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.7/bundle.zip",
-  "checksum": "812258dc10da08282822136717a0b1e83264bd3550158587fd1b1c78d8ac520d",
-  "notes": "Removed the redundant floating download button on chat videos for a cleaner video player on PC and mobile."
+  "version": "2.0.8",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.8/bundle.zip",
+  "checksum": "dae744ecb5d21c09339c97775807deca99fa469f3112698a324f0d9fdad9ce1c",
+  "notes": "Fixed group invites so new members see all channels, simplified invites to Friend Dropdown & Share by Link, and fixed mobile invite links showing localhost!"
 }
