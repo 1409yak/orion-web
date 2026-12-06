@@ -1,6 +1,6 @@
 {
   "version": "2.0.10",
   "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.10/bundle.zip",
-  "checksum": "ba45aea717d96233eef2fb983606004aef27e57fa9269083be84d8f8b178d50f",
-  "notes": "Fixed group invites to always display the real live member count!"
+  "checksum": "7ceba27e6a3dbc896f19efe378a41f778df6a8025f7176fc9876cc1e00c56388",
+  "notes": "Redesigned the login and registration screen with smooth animations, hid the navigation bar while logged out, and updated the app base version to 2.0.10!"
 }
