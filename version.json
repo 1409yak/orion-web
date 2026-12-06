@@ -1,6 +1,6 @@
 {
-  "version": "2.0.9",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.9/bundle.zip",
-  "checksum": "1b4bb65b0cc47a2dac7064dda03647401fdfbc22a906a1e28497d17beea7e3b8",
-  "notes": "Fixed Check for Updates failing with a connection/CORS error!"
+  "version": "2.0.10",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.10/bundle.zip",
+  "checksum": "ba45aea717d96233eef2fb983606004aef27e57fa9269083be84d8f8b178d50f",
+  "notes": "Fixed group invites to always display the real live member count!"
 }
