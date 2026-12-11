@@ -1,6 +1,6 @@
 {
-  "version": "2.0.28",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.28/bundle.zip",
-  "checksum": "e21ad6e75b5bb21fc1907f88f2e60f31a769ba1aac7fcaf51087a50609f505b6",
-  "notes": "Removed the hover message menu on desktop in favor of right-click, and fixed the snow cap on the message box for the Christmas theme!"
+  "version": "2.0.29",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.29/bundle.zip",
+  "checksum": "4d627768bba632ae4fca7ae2ef0069c378dbd13de0f50c7155ad2db25dc8a59a",
+  "notes": "Fixed the snowdrift cap and frosty corners on the message box in the Christmas theme!"
 }
