@@ -1,6 +1,6 @@
 {
-  "version": "2.0.26",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.26/bundle.zip",
-  "checksum": "19f68dc647139bcce715c2a32dfcb971ff9e2bbdcd2e1194e7b8e3c4d63031d9",
-  "notes": "Fixed Christmas theme snowfall, grouped Poll/Quote/Countdown/Games into a Special Commands menu, and fixed mobile Camera so you can take both photos and videos!"
+  "version": "2.0.27",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.27/bundle.zip",
+  "checksum": "7f7dd68c15a11ec9a5d94c4d7e680a3b2a026e471f5cf171a8ddbd814e5830ff",
+  "notes": "Added right-click message actions on desktop web and subtle styling for @mentions!"
 }
