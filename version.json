@@ -1,6 +1,6 @@
 {
-  "version": "2.0.27",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.27/bundle.zip",
-  "checksum": "7f7dd68c15a11ec9a5d94c4d7e680a3b2a026e471f5cf171a8ddbd814e5830ff",
-  "notes": "Added right-click message actions on desktop web and subtle styling for @mentions!"
+  "version": "2.0.28",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.28/bundle.zip",
+  "checksum": "e21ad6e75b5bb21fc1907f88f2e60f31a769ba1aac7fcaf51087a50609f505b6",
+  "notes": "Removed the hover message menu on desktop in favor of right-click, and fixed the snow cap on the message box for the Christmas theme!"
 }
