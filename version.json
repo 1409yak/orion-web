@@ -1,6 +1,6 @@
 {
-  "version": "2.0.24",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.24/bundle.zip",
-  "checksum": "f1cb38d36e0bad33392b3266ac61c206e9738dacd8a00de22ffa07f604d73ae4",
-  "notes": "Made Bug Reports private so you only see your own reports!"
+  "version": "2.0.25",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.25/bundle.zip",
+  "checksum": "3e600736db58bc4a3a3c5da6894a50d20ede7d24c141cbd5b71cc557710ded77",
+  "notes": "Restored falling snow to the Christmas theme, upgraded /quote into big styled quote cards, fixed mod mute/unmute permissions, and prepared a New Year 2027 celebration!"
 }
