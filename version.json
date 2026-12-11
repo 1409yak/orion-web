@@ -1,6 +1,6 @@
 {
-  "version": "2.0.29",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.29/bundle.zip",
-  "checksum": "4d627768bba632ae4fca7ae2ef0069c378dbd13de0f50c7155ad2db25dc8a59a",
-  "notes": "Fixed the snowdrift cap and frosty corners on the message box in the Christmas theme!"
+  "version": "2.0.30",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.30/bundle.zip",
+  "checksum": "9c96cc24185cb969c62e8a1d2b4c3868803a6f4b0bab596fac4d913638fa574e",
+  "notes": "Refined the Christmas message-box snow with curved tapered ends and textured frosty ice corners!"
 }
