@@ -3,6 +3,9 @@
 > **PURPOSE:**  
 > This ledger documents critical historical bugs, their root causes, and verified architectural solutions. Before refactoring or implementing fixes, review this ledger to prevent regressions.
 
+> **UPDATES CHANNEL POLICY:**  
+> NEVER post backend changes, file sorting/modularization, CSS merges, Worker/Firebase security hardening, or internal refactors to the user-facing Updates channel (`channel_orion_updates`). Only post updates that directly change what users see or can do in Orion, gated via `"postToUpdates": true` in `version.json`.
+
 ---
 
 | Bug ID | Bug Symptom | Root Cause | Solution & Architectural Rule |
@@ -18,6 +21,32 @@
 ---
 
 ## Recent Fixes & Feature Enhancements
+
+- *Codebase Modularization & CSS Consolidation (v2.0.36):* Split monolithic `OrionWeb/app.js` into focused domain modules under `OrionWeb/js/` (`config`, `themes-effects`, `uploads`, `commands`, `chat-tools`, `moderation`) and merged `style.css` + `beta-redesign.css` into a single deduplicated `OrionWeb/style.css` with zero visual or behavioral regressions.
+
+- *Backend Security Hardening — Worker Firebase Auth, Server-Side Upload Caps & Bug-Report Rate Limiting (v2.0.35):* Added Web Crypto Firebase ID token verification and RTDB tier lookup to the Cloudflare Worker, enforced Admin (200 MB) / Premium (100 MB) / Basic (25 MB) upload limits server-side, and moved `#bug-reports` forwarding through `/api/bug-report` with server-side 60-second per-UID rate limiting.
+
+- *In-Chat Search, Shared Media & Files Gallery & Offline Send-Retry Queue (v2.0.34):* Added pagination-aware in-chat message search (`Ctrl+F` / header button) with sender filtering and jump-to-highlight. Added a per-chat Shared Media, Files & Links drawer with lazy-loaded media grid and direct file access. Added a `localStorage`-backed offline send-retry queue tied to Firebase `.info/connected` with automatic flush and manual retry/cancel controls.
+
+- *Chat Pagination, Battery-Safe Canvas Pausing, Unread Divider & Jump-to-Bottom (v2.0.33):* Added 50-message initial pagination with scroll-preserved older history loading, `visibilitychange` pausing for seasonal canvas animations to save mobile battery, an inline 'Unread Messages' divider on chat open, and a floating jump-to-bottom button with a live new-message counter.
+
+- *Removed Games from Primary Nav, 50-Sticker Pack Limit & Tiered Upload Limits (v2.0.32):* Removed the standalone Games button from the primary nav panel (keeping Games accessible via composer Special Commands). Increased `MAX_STICKERS_PER_PACK` to 50 across validation and UI counters. Audited and unified file upload size limits by role: Admin (200 MB), Premium (100 MB), and Basic (25 MB) with dynamic tier-aware error messages and chunked upload support.
+
+- *Full-Screen Cinematic New Year 2027 Super-Effects Overhaul (v2.0.31):* Replaced the boxed New Year modal with a borderless full-viewport celebration featuring a `2026 -> 2027` shockwave transition, metallic light-sweep typography, multi-type additive-blend canvas fireworks (willow, chrysanthemum, double-ring, crackling strobe), sky illumination flashes, micro screen-shake, 3D foil confetti, interactive tap-to-launch bursts, and a full-screen 5-second Admin countdown simulator.
+
+- *Refined Christmas Composer Snowdrift Curve & Crystalline Corner Frost (v2.0.30):* Replaced the smooth snow wave with a high-DPI bumpy snowdrift that tapers and curves down into the rounded composer corners, and upgraded the inner corner frost to a textured crystalline ice-needle and snow-speckle effect.
+
+- *Fixed Missing Christmas Message-Box Snow Cap & Frosted Corners (v2.0.29):* Wired `#orion-composer-snow-cap` (inline SVG snowdrift ridge) and `#orion-composer-frost` (inner icy corners) directly into the working Christmas snowfall lifecycle and anchored them onto `#message-input`'s actual rounded pill container with `overflow: visible` clearance.
+
+- *Removed Desktop Hover Action Menu & Fixed Christmas Message-Box Snow (v2.0.28):* Disabled the desktop hover trigger for the message action pill so it opens strictly on right-click (desktop) and long-press (mobile). Fixed the invisible Christmas composer snow by wiring inline SVG snowdrift cap and frosted corner overlays to the exact verified Christmas seasonal theme toggle and removing `overflow: hidden` clipping on the composer wrapper.
+
+- *Desktop Right-Click Message Menu & Subtle Mention Styling (v2.0.27):* Added viewport-clamped mouse right-click (`contextmenu`) triggering for the floating message action pill on desktop web (`Shift + Right-Click` preserves native menu). Added safe `@mention` parsing and understated theme-tinted pill styling (with a gentle warm highlight for self-mentions and `@everyone`).
+
+- *Fixed Christmas Snowfall Visibility, Special Commands Composer Menu & Mobile Photo/Video Camera Fix (v2.0.26):* Fixed the Christmas theme canvas snowfall by mounting on `document.body` at proper `z-index` with DPI sizing and strict theme-toggle lifecycle. Grouped Poll, Quote, Countdown, and Games into a 'Special Commands' menu inside the composer's `+` menu alongside File and Camera. Fixed the Android/mobile camera video-only bug by separating Take Photo (`accept='image/*' capture`) and Record Video (`accept='video/*' capture`) flows into the staged attachment tray.
+
+- *Christmas Snowfall Restoration, Widescreen `/quote` Cards, Mod Mute Rights & New Year 2027 Celebration (v2.0.25):* Restored detailed multi-depth falling snow tightly coupled to the Christmas theme alongside the composer snowdrift/frost. Redesigned `/quote` into a full widescreen 'Make it a Quote'-style card with grayscale faded avatar and reply-to-quote support. Verified Moderator mute/unmute rights for regular chat/group mutes while keeping system mutes and admin mute protection strictly locked. Added the New Year 2027 fireworks celebration (triggers once on first 2027 open or live at Jan 1, 2027 00:00 local time) with Orion Admin beta preview and 5-second midnight rollover simulator.
+
+- *Private Per-User Bug Reports Channel (v2.0.24):* Scoped `channel_bug_reports` messages to per-user UID paths with strict Firebase RTDB rules so each user only sees their own bug reports while reports continue logging to `Orion Raw Bugs`.
 
 - *Bug Reports Channel (`#bug-reports`) & Apps Script Doc Logger (v2.0.23):* Added global `channel_bug_reports` (`Bug Reports`) alongside `channel_orion_updates` with `auth != null` read/write rules in `database.rules.json`, 60-second per-user cooldown and 1,500-character limit, non-blocking `text/plain` `logBugReport` POSTs to `APPS_SCRIPT_URL`, and updated `apps_script_update.gs` (`BUG_DOC_ID`) to append formatted entries to Google Docs.
 
