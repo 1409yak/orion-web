@@ -1,6 +1,6 @@
 {
-  "version": "2.0.31",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.31/bundle.zip",
-  "checksum": "091288a58d21e059bc1a84ba7578111790c05b837b59925619101a9bce5cc2db",
-  "notes": "Upgraded the New Year 2027 celebration into a full-screen cinematic fireworks and effects show!"
+  "version": "2.0.32",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.32/bundle.zip",
+  "checksum": "39441a51c9ff3a36741ff952d45e6064851ae1d4d4bab01f330a6a9bbc3ebb48",
+  "notes": "Cleaned up the main nav bar by keeping Games in Special Commands, raised sticker packs up to 50 stickers, and updated tiered file upload limits!"
 }
