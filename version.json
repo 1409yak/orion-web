@@ -1,6 +1,6 @@
 {
   "version": "2.0.33",
   "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.33/bundle.zip",
-  "checksum": "915180a6422b32be95ac8055bac2cdde49366e2317b25cfe7b6ab051780f9829",
+  "checksum": "bf7fade2f91016e12057cf9fe8943f0756271095c18012ae00338f10f6123dce",
   "notes": "Faster chat loading with message pagination, better mobile battery life, an Unread Messages divider, and a floating jump-to-bottom button!"
 }
