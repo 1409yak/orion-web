@@ -1,6 +1,6 @@
 {
-  "version": "2.0.32",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.32/bundle.zip",
-  "checksum": "39441a51c9ff3a36741ff952d45e6064851ae1d4d4bab01f330a6a9bbc3ebb48",
-  "notes": "Cleaned up the main nav bar by keeping Games in Special Commands, raised sticker packs up to 50 stickers, and updated tiered file upload limits!"
+  "version": "2.0.33",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.33/bundle.zip",
+  "checksum": "915180a6422b32be95ac8055bac2cdde49366e2317b25cfe7b6ab051780f9829",
+  "notes": "Faster chat loading with message pagination, better mobile battery life, an Unread Messages divider, and a floating jump-to-bottom button!"
 }
