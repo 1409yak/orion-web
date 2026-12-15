@@ -1,8 +1,8 @@
 {
-  "version": "2.0.73",
-  "notes": "Mobile sidebar bottom-left profile card alignment, unified single-notification collapsing, and full-screen mobile Settings redesign (silent).",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.73/bundle.zip?v=2.0.73",
-  "checksum": "e8b9692327cf9cd69bead1e8518a96a9faade97bc31877c7d03103c4880ea78d",
+  "version": "2.0.74",
+  "notes": "In-chat visual overhaul: unified Orion Embed Cards, fixed Orion System announcements & timeline dividers, improved message typography, replies, reactions, and fixed-height typing bar (silent).",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.74/bundle.zip?v=2.0.74",
+  "checksum": "27de7d3a35ed5aafaf529e00b54fd21754d769eb29c3d82d3981bebf89342f28",
   "postToUpdates": false,
   "androidApk": {
     "version": "2.0.11",
