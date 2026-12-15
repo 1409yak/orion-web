@@ -232,6 +232,12 @@
         ".write": "auth != null && auth.uid === $uid"
       }
     },
+    "userUnreadNotifs": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
     "gameLeaderboards": {
       ".read": "auth != null",
       "$gameId": {

@@ -1,8 +1,8 @@
 {
-  "version": "2.0.72",
-  "notes": "Mobile header coordination, unified full-screen panel close buttons, and Bugs & Suggestions composer overlap fixes (silent).",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.72/bundle.zip?v=2.0.72",
-  "checksum": "c3cd3e10ce58202f18d3174276d4bc97dd6d92c32f9e59bd79c29e91ddbb8278",
+  "version": "2.0.73",
+  "notes": "Mobile sidebar bottom-left profile card alignment, unified single-notification collapsing, and full-screen mobile Settings redesign (silent).",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.73/bundle.zip?v=2.0.73",
+  "checksum": "e8b9692327cf9cd69bead1e8518a96a9faade97bc31877c7d03103c4880ea78d",
   "postToUpdates": false,
   "androidApk": {
     "version": "2.0.11",
