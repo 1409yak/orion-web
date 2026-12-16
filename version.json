@@ -1,9 +1,9 @@
 {
-  "version": "2.0.75",
-  "notes": "UNO: Show 'Em No Mercy is now live for everyone! Start a 2–8 player match anytime from + → Games or /uno — featuring +2/+4/+6/+10 draw stacking, Wild Reverse +4, Wild Color Roulette, solo 0 hand rotation & 7 hand swaps, animated card draws, and the 25-card No Mercy KO limit — alongside major mobile & chat UI/UX upgrades.",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.75/bundle.zip?v=2.0.75",
-  "checksum": "bd0bd73af597f3e40d04f3cba024b3088c943bdf1762e358ae0eb0965cbcc666",
-  "postToUpdates": true,
+  "version": "2.0.76",
+  "notes": "Transparent floating message pill backdrop, universal UNO No Mercy + card stacking, Android video keyboard fix, and unified full-screen minimizable mini-game arenas (silent).",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.76/bundle.zip?v=2.0.76",
+  "checksum": "cff6b0b615919647654562d2482f069b0ad1c2831073025127d4dd7f7a1188b6",
+  "postToUpdates": false,
   "androidApk": {
     "version": "2.0.11",
     "url": "https://github.com/1409yak/orion-chat/releases/download/v2.0.55/Orion.apk",
