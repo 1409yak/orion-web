@@ -1,8 +1,8 @@
 {
-  "version": "2.0.77",
-  "notes": "UNO No Mercy defending/attacking + stacking rules, immediate victory on any action card, and Skip-blocking/deflection (silent).",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.77/bundle.zip?v=2.0.77",
-  "checksum": "0f566205b734b7733abdcecc787bb59958f0604f7ff202987441d6c994886a4d",
+  "version": "2.0.78",
+  "notes": "Unclipped nameplate Santa hats, seamless floating message composer, and Discord-style roles/presets/permissions, warnings & visible-but-blocked bans (silent).",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.78/bundle.zip?v=2.0.78",
+  "checksum": "fef3383f0e747ae70a9e0850e323924328a855c24235da4e2b7c449fb6ddbdbd",
   "postToUpdates": false,
   "androidApk": {
     "version": "2.0.11",
