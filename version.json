@@ -1,8 +1,8 @@
 {
-  "version": "2.0.81",
-  "notes": "Channel Settings polish: pin-safe message clearing, gear icon only on active channel at far right, stripped duplicate # prefixes, Muted role preset, vertically centered Ctrl K badge, and classic channel settings (silent).",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.81/bundle.zip?v=2.0.81",
-  "checksum": "71bcc0a298ffdf5db54b69547fdba5ef2fad652d75115eb94e788b1dbe9647d6",
+  "version": "2.0.82",
+  "notes": "Fixed white-on-white dark select dropdowns, upgraded Disappearing Messages & Default Notifications to pill selectors, removed per-channel bans from Channel Settings, and unified whole-group Ban inside the member profile popover (silent).",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.82/bundle.zip?v=2.0.82",
+  "checksum": "4b39cb1b1e81e1eee9a5d64ba60aa5e94b8e887cf533f302a417a756d8e9c928",
   "postToUpdates": false,
   "androidApk": {
     "version": "2.0.11",
