@@ -1,8 +1,8 @@
 {
-  "version": "2.0.78",
-  "notes": "Unclipped nameplate Santa hats, seamless floating message composer, and Discord-style roles/presets/permissions, warnings & visible-but-blocked bans (silent).",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.78/bundle.zip?v=2.0.78",
-  "checksum": "fef3383f0e747ae70a9e0850e323924328a855c24235da4e2b7c449fb6ddbdbd",
+  "version": "2.0.79",
+  "notes": "Unclipped nameplate Santa hats protruding cleanly without resizing, overflow-proof custom status, and redesigned Discord-style Group Player Menu (silent).",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.79/bundle.zip?v=2.0.79",
+  "checksum": "e89d896234d633ad11707c142959205e71e20af64e1d5f6fb24fd5eb7d551d59",
   "postToUpdates": false,
   "androidApk": {
     "version": "2.0.11",
