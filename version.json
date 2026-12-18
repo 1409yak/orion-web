@@ -1,8 +1,8 @@
 {
-  "version": "2.0.76",
-  "notes": "Transparent floating message pill backdrop, universal UNO No Mercy + card stacking, Android video keyboard fix, and unified full-screen minimizable mini-game arenas (silent).",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.76/bundle.zip?v=2.0.76",
-  "checksum": "cff6b0b615919647654562d2482f069b0ad1c2831073025127d4dd7f7a1188b6",
+  "version": "2.0.77",
+  "notes": "UNO No Mercy defending/attacking + stacking rules, immediate victory on any action card, and Skip-blocking/deflection (silent).",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.77/bundle.zip?v=2.0.77",
+  "checksum": "0f566205b734b7733abdcecc787bb59958f0604f7ff202987441d6c994886a4d",
   "postToUpdates": false,
   "androidApk": {
     "version": "2.0.11",
