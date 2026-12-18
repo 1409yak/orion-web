@@ -1,8 +1,8 @@
 {
-  "version": "2.0.80",
-  "notes": "Discord-style Channel Settings modal triggered by hover gear icon, PC double-click, and mobile long-press with slowmode, read-only mode, role overrides, channel bans & danger zone (silent).",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.80/bundle.zip?v=2.0.80",
-  "checksum": "226e7870f10d5852909a92876f5ec8908ae89db531a7fd25fdde121dd0262745",
+  "version": "2.0.81",
+  "notes": "Channel Settings polish: pin-safe message clearing, gear icon only on active channel at far right, stripped duplicate # prefixes, Muted role preset, vertically centered Ctrl K badge, and classic channel settings (silent).",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.81/bundle.zip?v=2.0.81",
+  "checksum": "71bcc0a298ffdf5db54b69547fdba5ef2fad652d75115eb94e788b1dbe9647d6",
   "postToUpdates": false,
   "androidApk": {
     "version": "2.0.11",
