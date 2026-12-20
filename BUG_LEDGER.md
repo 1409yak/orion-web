@@ -24,6 +24,8 @@
 
 ## Recent Fixes & Feature Enhancements
 
+- *Restored Top APK Banner in Updates Channel & Linked v2.0.105 APK:* Moved the `channel_orion_updates` APK download banner (and pinned-message bars) into normal flex flow above `.chat-stage` so `#messages-container` cannot cover it, and published/linked `Orion-v2.0.105.apk` in `version.json` so the one-tap Download APK bar appears cleanly at the top of the Updates channel on PC and mobile.
+
 - *Native `@capacitor/app` Integration & Fresh Android APK (`Orion-v2.0.105.apk`):* Installed `@capacitor/app@8.1.2` (matching `@capacitor/core@8.5.3`), synced native registration (`AppPlugin` verified in `package.json`, `android/capacitor.settings.gradle`, and `capacitor.plugins.json`), confirmed no `onBackPressed` or predictive-back conflicts in `MainActivity.java`/`AndroidManifest.xml`, bumped `android/app/build.gradle` to `versionCode 20013` / `versionName "2.0.105"`, and built `Orion-v2.0.105.apk` cleanly (`--no-build-cache`) so native hardware/gesture `backButton` and `App.minimizeApp()` activate immediately.
 
 - *Android Back Navigation Stack & 120Hz Mobile Smoothness Pass:* Added a centralized Capacitor `backButton` + `popstate` navigation handler (closing popups → modals → minimizing games → returning to chat list → minimizing app on root) so pressing Back never abruptly quits Orion; eliminated S24 Ultra/mobile keyboard & scroll lag by capping high-DPI effect canvas resolution and pausing particles during keyboard resize/scroll, replacing live mobile `backdrop-filter` blur overdraw on scrolling/composer surfaces, coalescing `visualViewport` resize updates into single-frame `rAF` without layout thrashing, and optimizing `#message-input` keystroke reflows.

@@ -1,7 +1,15 @@
 {
-  "version": "2.0.105",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.105/bundle.zip",
-  "checksum": "68bbd35547a6a804f402a54ba60c1014334e191a35c0f166ca82b3ddcfc08870",
+  "version": "2.0.106",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.106/bundle.zip",
+  "checksum": "75b233d7f05e3b6456e34aeae222803ca3a8c4b9e743659aa26eb720768a5602",
   "postToUpdates": false,
-  "notes": "Orion Chat v2.0.105: Centralized Android back navigation stack and 120Hz mobile WebView performance pass"
+  "notes": "Orion Chat v2.0.106: Restored top APK download banner in Updates channel and linked Orion-v2.0.105.apk",
+  "apkVersion": "2.0.105",
+  "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.105/Orion-v2.0.105.apk",
+  "androidApk": {
+    "version": "2.0.105",
+    "url": "https://github.com/1409yak/orion-chat/releases/download/v2.0.105/Orion-v2.0.105.apk",
+    "size": "8.5 MB",
+    "note": "Native Android Back button (@capacitor/app), Share menu & Mobile Voice Calls"
+  }
 }
