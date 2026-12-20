@@ -24,6 +24,8 @@
 
 ## Recent Fixes & Feature Enhancements
 
+- *Native `@capacitor/app` Integration & Fresh Android APK (`Orion-v2.0.105.apk`):* Installed `@capacitor/app@8.1.2` (matching `@capacitor/core@8.5.3`), synced native registration (`AppPlugin` verified in `package.json`, `android/capacitor.settings.gradle`, and `capacitor.plugins.json`), confirmed no `onBackPressed` or predictive-back conflicts in `MainActivity.java`/`AndroidManifest.xml`, bumped `android/app/build.gradle` to `versionCode 20013` / `versionName "2.0.105"`, and built `Orion-v2.0.105.apk` cleanly (`--no-build-cache`) so native hardware/gesture `backButton` and `App.minimizeApp()` activate immediately.
+
 - *Android Back Navigation Stack & 120Hz Mobile Smoothness Pass:* Added a centralized Capacitor `backButton` + `popstate` navigation handler (closing popups → modals → minimizing games → returning to chat list → minimizing app on root) so pressing Back never abruptly quits Orion; eliminated S24 Ultra/mobile keyboard & scroll lag by capping high-DPI effect canvas resolution and pausing particles during keyboard resize/scroll, replacing live mobile `backdrop-filter` blur overdraw on scrolling/composer surfaces, coalescing `visualViewport` resize updates into single-frame `rAF` without layout thrashing, and optimizing `#message-input` keystroke reflows.
 
 - *Watch Together Fullscreen & Dynamic Lead Controls + Christmas/2027 Chat Animations:* Added a Fullscreen toggle to Watch Together, switched playback controls exclusively to the dynamic Lead (whoever added the currently playing video), removed the rectangular golden background behind the `6`/`7` digit in the 2027 NYE midnight animation, and added distinct sender-only chat keyword animations for `Christmas` and `2027`.
