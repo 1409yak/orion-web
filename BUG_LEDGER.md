@@ -24,6 +24,8 @@
 
 ## Recent Fixes & Feature Enhancements
 
+- *Monopoly Major Overhaul (3D Sculpted Tokens, Minimizable Deals, Color-Coded Public Auto-Pass Trades, Left In-Game Chat & PC Layout):* Added real 3D metallic sculpted character tokens (Hat, Car, Dog, Ship, Boot, Diamond) on a single board-wide WebGL overlay with 3D hop-and-turn walking animations, added Hide/View Board buttons to Buy & Trade modals with live resume pills, color-coded trade property lists, synced 45s auto-pass trade timers and public live spectator trade banners, added a collapsible left-side in-game chat with unread badges, added `◀`/`▶` owned-property deed switching, enlarged the board, and shortened the desktop turns log to give Players & Properties far more vertical space.
+
 - *Discord-Style Back Navigation & True Android Keyboard Performance Fix:* Updated Back navigation so pressing Back inside a group/DM opens the left side panel while staying in the chat and pressing Back again quits the app; reverted the snow-hiding hack and locked the snow canvas against vertical keyboard resizes; eliminated `:root` `--app-height` / `body`-class style thrashing, synchronous focus reflows, and resize-observer overhead during Android keyboard open.
 
 - *Restored Top APK Banner in Updates Channel & Linked v2.0.105 APK:* Moved the `channel_orion_updates` APK download banner (and pinned-message bars) into normal flex flow above `.chat-stage` so `#messages-container` cannot cover it, and published/linked `Orion-v2.0.105.apk` in `version.json` so the one-tap Download APK bar appears cleanly at the top of the Updates channel on PC and mobile.
