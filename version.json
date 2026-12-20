@@ -1,8 +1,8 @@
 {
-  "version": "2.0.92",
-  "notes": "Removed legacy floating message hover toolbar (retaining right-click/long-press) and enabled full-height chat scroll beneath the translucent floating composer with smooth bottom-edge darkening.",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.92/bundle.zip",
-  "checksum": "e2a3ee3efd57b8e41910fed8c993c0cbcf4f3e345f039c9e4d08527c75e631c7",
+  "version": "2.0.93",
+  "notes": "Fixed chat auto-scroll stopping short when media loads, fixed @mention autocomplete arrow-key navigation resetting the filtered list, and upgraded multi-word @mentions with structured metadata and longest-first matching.",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.93/bundle.zip",
+  "checksum": "985bd03f99d1045d97e4ca010bbba0f0c6df68cc506d749a9ba4a4cdadc8ef18",
   "postToUpdates": false,
   "androidApk": {
     "version": "2.0.83",
