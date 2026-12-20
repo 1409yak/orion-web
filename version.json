@@ -1,9 +1,9 @@
 {
-  "version": "2.0.106",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.106/bundle.zip",
-  "checksum": "75b233d7f05e3b6456e34aeae222803ca3a8c4b9e743659aa26eb720768a5602",
+  "version": "2.0.107",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.107/bundle.zip",
+  "checksum": "e1d4ae42bc9972c24273a3b5a75c95d5a7e59a420b6210b445cb2c9c51a6523f",
   "postToUpdates": false,
-  "notes": "Orion Chat v2.0.106: Restored top APK download banner in Updates channel and linked Orion-v2.0.105.apk",
+  "notes": "Orion Chat v2.0.107: Discord-exact Back navigation, reverted snow-pause hack with locked canvas height, and zero-thrash Android keyboard resize",
   "apkVersion": "2.0.105",
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.105/Orion-v2.0.105.apk",
   "androidApk": {

@@ -24,6 +24,8 @@
 
 ## Recent Fixes & Feature Enhancements
 
+- *Discord-Style Back Navigation & True Android Keyboard Performance Fix:* Updated Back navigation so pressing Back inside a group/DM opens the left side panel while staying in the chat and pressing Back again quits the app; reverted the snow-hiding hack and locked the snow canvas against vertical keyboard resizes; eliminated `:root` `--app-height` / `body`-class style thrashing, synchronous focus reflows, and resize-observer overhead during Android keyboard open.
+
 - *Restored Top APK Banner in Updates Channel & Linked v2.0.105 APK:* Moved the `channel_orion_updates` APK download banner (and pinned-message bars) into normal flex flow above `.chat-stage` so `#messages-container` cannot cover it, and published/linked `Orion-v2.0.105.apk` in `version.json` so the one-tap Download APK bar appears cleanly at the top of the Updates channel on PC and mobile.
 
 - *Native `@capacitor/app` Integration & Fresh Android APK (`Orion-v2.0.105.apk`):* Installed `@capacitor/app@8.1.2` (matching `@capacitor/core@8.5.3`), synced native registration (`AppPlugin` verified in `package.json`, `android/capacitor.settings.gradle`, and `capacitor.plugins.json`), confirmed no `onBackPressed` or predictive-back conflicts in `MainActivity.java`/`AndroidManifest.xml`, bumped `android/app/build.gradle` to `versionCode 20013` / `versionName "2.0.105"`, and built `Orion-v2.0.105.apk` cleanly (`--no-build-cache`) so native hardware/gesture `backButton` and `App.minimizeApp()` activate immediately.
