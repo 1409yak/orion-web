@@ -1,8 +1,8 @@
 {
-  "version": "2.0.88",
-  "notes": "Performance optimization, UI/UX polish, and backlog bugfixes (video keyboard fix, VIP popover badge, bug-report submit lock, 60-message cap, lazy media, Performance Mode canvas throttling, smart scroll-to-bottom pill).",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.88/bundle.zip",
-  "checksum": "2bb1a544ea0109e71abf804dd35ca47133f3151a0008cb0348832f4adc8a4486",
+  "version": "2.0.89",
+  "notes": "Fixed mobile infinite sending state (undefined text ReferenceError & touchstart conflict) and made message input clear synchronously on send.",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.89/bundle.zip",
+  "checksum": "0592a17d7d8f924fb00934140688dd7f74d0909e22e32cb80ce3dcb7332bd6e5",
   "postToUpdates": false,
   "androidApk": {
     "version": "2.0.83",
