@@ -1,8 +1,8 @@
 {
-  "version": "2.0.89",
-  "notes": "Fixed mobile infinite sending state (undefined text ReferenceError & touchstart conflict) and made message input clear synchronously on send.",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.89/bundle.zip",
-  "checksum": "0592a17d7d8f924fb00934140688dd7f74d0909e22e32cb80ce3dcb7332bd6e5",
+  "version": "2.0.90",
+  "notes": "Fixed message-to-composer gap and reply/typing bar positioning on PC and mobile via normal-flow flex column layout.",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.90/bundle.zip",
+  "checksum": "702937d62bc056439eeff5446a4acc9abb8b1bf0ea36738fde32ce12bbbc03a9",
   "postToUpdates": false,
   "androidApk": {
     "version": "2.0.83",
