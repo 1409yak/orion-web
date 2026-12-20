@@ -1,8 +1,8 @@
 {
-  "version": "2.0.91",
-  "notes": "Unified single continuous chat background, confined composer strictly inside center chat column so Members runs full height, and floated left-aligned Reply card above the message pill.",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.91/bundle.zip",
-  "checksum": "2650ee0d002c8fe781cc36ce3088a50ecd0bd8db3c769193080337a1d23cb24a",
+  "version": "2.0.92",
+  "notes": "Removed legacy floating message hover toolbar (retaining right-click/long-press) and enabled full-height chat scroll beneath the translucent floating composer with smooth bottom-edge darkening.",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.92/bundle.zip",
+  "checksum": "e2a3ee3efd57b8e41910fed8c993c0cbcf4f3e345f039c9e4d08527c75e631c7",
   "postToUpdates": false,
   "androidApk": {
     "version": "2.0.83",
