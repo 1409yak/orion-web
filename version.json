@@ -1,7 +1,7 @@
 {
-  "version": "2.0.104",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.104/bundle.zip",
-  "checksum": "6ef0346f7ea97634597bd1158d44b24e3e5b31230d4b1707ae2c21f1df789db9",
+  "version": "2.0.105",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.105/bundle.zip",
+  "checksum": "68bbd35547a6a804f402a54ba60c1014334e191a35c0f166ca82b3ddcfc08870",
   "postToUpdates": false,
-  "notes": "Orion Chat v2.0.104: Added Monopoly to Leaderboards (tabs, overall aggregation, completion scoring with dedupe, and one-time backfill)"
+  "notes": "Orion Chat v2.0.105: Centralized Android back navigation stack and 120Hz mobile WebView performance pass"
 }
