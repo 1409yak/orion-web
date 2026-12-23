@@ -1,9 +1,9 @@
 {
-  "version": "2.0.109",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.109/bundle.zip",
-  "checksum": "4712af50eb1439427d5999ad88886df7c7b511290caf0fe6d3194d5415493ca9",
+  "version": "2.0.110",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.110/bundle.zip",
+  "checksum": "8d6368eb6635403c2bd237a2cd689974937e9922f79a97a3e7df29d5056ffeb0",
   "postToUpdates": false,
-  "notes": "Orion Chat v2.0.109: Bug-fix & community-suggestion sweep (Bugs/Upload bar clearance, Members click fix, Profile VIP badge, channel names & edit UX, video tap keyboard blur, Creator-locked admin roles, Premium expiry reset, global mutes, 20m stale lobby cleanup, Saved GIFs tab & smart Save GIF pill, Premium general file uploads, UNO No Mercy rules fixes)",
+  "notes": "Orion Chat v2.0.110: Members panel click crash fix, dynamic ResizeObserver --composer-clearance, Co-Admin media deletion & pin_messages role perm, pinned message preservation toast, body-portaled persistent/fast Emoji-Sticker-GIF picker, two-tier RAM + CacheStorage video caching",
   "apkVersion": "2.0.105",
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.105/Orion-v2.0.105.apk",
   "androidApk": {
