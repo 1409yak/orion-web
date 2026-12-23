@@ -1,9 +1,9 @@
 {
-  "version": "2.0.108",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.108/bundle.zip",
-  "checksum": "e10e246fbb4073f6e45129cbc19f749ad3ad0aef31f57b3acafefd17cbc865f2",
+  "version": "2.0.109",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.109/bundle.zip",
+  "checksum": "4712af50eb1439427d5999ad88886df7c7b511290caf0fe6d3194d5415493ca9",
   "postToUpdates": false,
-  "notes": "Orion Chat v2.0.108: Monopoly major overhaul (3D sculpted tokens, minimizable Buy/Trade deals, color-coded auto-pass trades, public live trade banner, collapsible left in-game chat, deed navigation, enlarged board & compact PC log)",
+  "notes": "Orion Chat v2.0.109: Bug-fix & community-suggestion sweep (Bugs/Upload bar clearance, Members click fix, Profile VIP badge, channel names & edit UX, video tap keyboard blur, Creator-locked admin roles, Premium expiry reset, global mutes, 20m stale lobby cleanup, Saved GIFs tab & smart Save GIF pill, Premium general file uploads, UNO No Mercy rules fixes)",
   "apkVersion": "2.0.105",
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.105/Orion-v2.0.105.apk",
   "androidApk": {
