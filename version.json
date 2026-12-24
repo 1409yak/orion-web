@@ -1,9 +1,9 @@
 {
-  "version": "2.0.110",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.110/bundle.zip",
-  "checksum": "8d6368eb6635403c2bd237a2cd689974937e9922f79a97a3e7df29d5056ffeb0",
+  "version": "2.0.111",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.111/bundle.zip",
+  "checksum": "1a7cc7acd7f42bc7f11df45b60196a855b7948c2b8f6c85d24a2c5995c351eae",
   "postToUpdates": false,
-  "notes": "Orion Chat v2.0.110: Members panel click crash fix, dynamic ResizeObserver --composer-clearance, Co-Admin media deletion & pin_messages role perm, pinned message preservation toast, body-portaled persistent/fast Emoji-Sticker-GIF picker, two-tier RAM + CacheStorage video caching",
+  "notes": "Orion Chat v2.0.111: Mobile emoji/sticker/GIF picker touch fix, subtle Save GIF pill, sticky sticker pack tabs + Recent emojis/stickers, reaction mode hiding GIFs, customizable double-tap reactions (emoji or sticker), monochrome Monopoly SVG icon, and Monopoly 2D/Low-Power/Fast-Animations settings",
   "apkVersion": "2.0.105",
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.105/Orion-v2.0.105.apk",
   "androidApk": {
