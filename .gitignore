@@ -1,6 +1,17 @@
-# Environment variables
+# Environment variables & local secrets
 .env
 .env.*
+.dev.vars*
+
+# Signing keys, certificates & service accounts
+*.jks
+*.keystore
+*.p12
+*.pem
+keystore.properties
+local.properties
+service-account*.json
+*adminsdk*.json
 
 # Node modules
 node_modules/
