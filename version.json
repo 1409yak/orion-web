@@ -1,9 +1,9 @@
 {
-  "version": "2.0.137",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.137/bundle.zip",
-  "checksum": "03e7a9dba4e54df6a0f82dffbc51cbbd77e233e8e649a260fdbd0f47cec37a81",
+  "version": "2.0.138",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.138/bundle.zip",
+  "checksum": "35d1296c91d83e84a023900b39eab126dd17a128b6409e039df733566035d0ec",
   "postToUpdates": false,
-  "notes": "Orion Chat v2.0.137 (OTA): Removed all visible ESC text badges next to modal close buttons; added explicit coAdmin permission toggle and window.Orion.canManageGroupInfo() gating with hardened RTDB rules on group metadata; rendered permanent saved quotes directly in Hub Pinned & Quotes from standalone quoteHallOfFame snapshots; and overhauled Games Leaderboard modal (680px desktop / full-screen mobile, header scope toggle, arrow-free wrapping game pills, elevated Top-3 podium, non-truncated per-game win chips, shared default avatars, and click-to-open unified User Profile).",
+  "notes": "Orion Chat v2.0.138 (OTA): Restored smooth native chat scroll inertia (removed content-visibility: auto on .message-item, restored overflow-anchor: auto, canceled pending auto-scroll snaps immediately on user wheel/touch); and redesigned the Android Share-to-Orion sheet with rich media/link/YouTube previews, editable caption/text input, pinned Saved Messages + Recent chat search, multi-select recipient picking with sticky Send bar, cold-start skeleton hydration, inline upload progress, haptics, and clean post-send navigation.",
   "apkVersion": "2.0.125",
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.125/Orion-v2.0.125.apk",
   "androidApk": {

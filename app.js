@@ -4535,7 +4535,17 @@ window.addEventListener('keydown', (e) => {
             e.stopImmediatePropagation();
         };
 
-        // 1. Image Lightbox
+        // 1. Share to Orion sheet (if open)
+        const shareModalEsc = document.getElementById('orion-share-modal');
+        if (shareModalEsc && shareModalEsc.classList.contains('is-open')) {
+            if (typeof window.closeOrionShareModal === 'function') {
+                window.closeOrionShareModal(true);
+            }
+            stopEsc();
+            return;
+        }
+
+        // 2. Image Lightbox
         const orionLb = document.getElementById('orion-image-lightbox');
         const isOrionLbOpen = Boolean(orionLb && orionLb.classList.contains('is-open'));
         const imageViewerModal = document.getElementById('image-viewer-modal');
@@ -4906,6 +4916,27 @@ const STICKY_BOTTOM_THRESHOLD_PX = 180;
 let isPinnedToBottom = true;
 let _programmaticScrollClearTimer = null;
 let _programmaticFollowupSnapTimer = null;
+let _programmaticScrollRafId = null;
+
+function cancelPendingAutoScroll() {
+    if (_programmaticScrollRafId !== null) {
+        cancelAnimationFrame(_programmaticScrollRafId);
+        _programmaticScrollRafId = null;
+    }
+    if (_programmaticScrollClearTimer) {
+        clearTimeout(_programmaticScrollClearTimer);
+        _programmaticScrollClearTimer = null;
+    }
+    if (_programmaticFollowupSnapTimer) {
+        clearTimeout(_programmaticFollowupSnapTimer);
+        _programmaticFollowupSnapTimer = null;
+    }
+    orionState.isProgrammaticScroll = false;
+    if (typeof cancelKeyboardAutoScrollTimers === 'function') {
+        cancelKeyboardAutoScrollTimers();
+    }
+}
+window.cancelPendingAutoScroll = cancelPendingAutoScroll;
 
 function getChatScrollEl() {
     return document.getElementById('messages-container');
@@ -4938,14 +4969,7 @@ function scrollMessagesToBottom({ force = false, smooth = false } = {}) {
         if (typeof updateJumpToBottomButton === 'function') updateJumpToBottomButton();
         return false;
     }
-    if (_programmaticScrollClearTimer) {
-        clearTimeout(_programmaticScrollClearTimer);
-        _programmaticScrollClearTimer = null;
-    }
-    if (_programmaticFollowupSnapTimer) {
-        clearTimeout(_programmaticFollowupSnapTimer);
-        _programmaticFollowupSnapTimer = null;
-    }
+    cancelPendingAutoScroll();
     orionState.isProgrammaticScroll = true;
     setPinnedToBottom(true);
     orionState.unreadBelowCount = 0;
@@ -4958,7 +4982,8 @@ function scrollMessagesToBottom({ force = false, smooth = false } = {}) {
         }, 380);
     } else {
         el.scrollTop = el.scrollHeight;
-        requestAnimationFrame(() => {
+        _programmaticScrollRafId = requestAnimationFrame(() => {
+            _programmaticScrollRafId = null;
             if (el.isConnected && isPinnedToBottom) {
                 el.scrollTop = el.scrollHeight;
             }
@@ -5418,6 +5443,11 @@ if (!isNativeAndroidWebView && window.innerWidth <= 768) {
             return true;
         }
         // 1. Close topmost transient popup/menu
+        const shareModalBack = document.getElementById('orion-share-modal');
+        if (shareModalBack && shareModalBack.classList.contains('is-open')) {
+            window.closeOrionShareModal?.(true);
+            return true;
+        }
         const orionLb = document.getElementById('orion-image-lightbox');
         const isOrionLbOpen = Boolean(orionLb && orionLb.classList.contains('is-open'));
         const imageViewerModal = document.getElementById('image-viewer-modal');
@@ -9517,21 +9547,18 @@ async function openChat(chatId, title) {
         }, 2500);
     };
 
-    // Instant cancel on genuine upward user scroll intent (capture phase so swipes over videos also register)
+    // Instant cancel on user wheel/touch so native scroll inertia is never fought
     const onFeedWheel = (e) => {
         if (orionState.currentChatId !== chatId || openToken !== window._chatSwitchToken) return;
+        cancelPendingAutoScroll();
         if (e && e.deltaY < 0) {
-            cancelKeyboardAutoScrollTimers();
-            const dist = cont.scrollHeight - cont.scrollTop - cont.clientHeight;
-            if (dist > 60 || cont.scrollHeight > cont.clientHeight + 20) {
-                setPinnedToBottom(false);
-            }
             disarmInitialPin(true);
             setPinnedToBottom(false);
         }
     };
     const onFeedTouchStart = (e) => {
         if (orionState.currentChatId !== chatId || openToken !== window._chatSwitchToken) return;
+        cancelPendingAutoScroll();
         const t = e?.touches?.[0];
         touchStartY = t ? t.clientY : null;
     };
@@ -9541,7 +9568,7 @@ async function openChat(chatId, title) {
         if (!t) return;
         if (touchStartY !== null && t.clientY > touchStartY + 18) {
             // Finger moving DOWN = scrolling UP toward older messages
-            cancelKeyboardAutoScrollTimers();
+            cancelPendingAutoScroll();
             disarmInitialPin(true);
             setPinnedToBottom(false);
         }
@@ -9555,7 +9582,7 @@ async function openChat(chatId, title) {
     const onFeedKeyScroll = (e) => {
         if (orionState.currentChatId !== chatId || openToken !== window._chatSwitchToken) return;
         if (e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'Home') {
-            cancelKeyboardAutoScrollTimers();
+            cancelPendingAutoScroll();
             disarmInitialPin(true);
             setPinnedToBottom(false);
         }
@@ -19427,17 +19454,83 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
 
 
 /* =====================================================================
-   ANDROID SYSTEM SHARE TARGET BRIDGE & "SHARE TO ORION" PICKER MODAL
+   ANDROID SYSTEM SHARE TARGET BRIDGE & "SHARE TO ORION" SHEET MODAL
    ===================================================================== */
 (() => {
     const shareState = {
         pendingPayload: null,
-        selectedChatId: null,
+        selectedChatIds: new Set(),
         isSending: false,
         modalEl: null,
         waitTimer: null,
-        touchStartY: null
+        filterText: ''
     };
+
+    const SHARE_SVGS = {
+        bookmark: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>`,
+        search: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`,
+        check: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
+        link: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
+        file: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`,
+        audio: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`
+    };
+
+    function extractFirstUrl(text) {
+        if (!text) return '';
+        const m = String(text).match(/https?:\/\/[^\s<>'"]+/i);
+        return m ? m[0] : '';
+    }
+
+    function extractYouTubeVideoId(urlStr) {
+        if (!urlStr) return '';
+        try {
+            const u = new URL(urlStr);
+            const host = u.hostname.replace(/^www\./i, '').toLowerCase();
+            if (host === 'youtu.be') {
+                const id = u.pathname.replace(/^\/+/, '').split('/')[0];
+                return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : '';
+            }
+            if (host.endsWith('youtube.com') || host.endsWith('youtube-nocookie.com')) {
+                const v = u.searchParams.get('v');
+                if (v && /^[a-zA-Z0-9_-]{11}$/.test(v)) return v;
+                const parts = u.pathname.split('/').filter(Boolean);
+                const idx = parts.findIndex((p) => p === 'shorts' || p === 'embed' || p === 'live');
+                if (idx >= 0 && parts[idx + 1] && /^[a-zA-Z0-9_-]{11}$/.test(parts[idx + 1])) {
+                    return parts[idx + 1];
+                }
+            }
+        } catch (_) {}
+        return '';
+    }
+
+    function getUrlDomain(urlStr) {
+        try {
+            return new URL(urlStr).hostname.replace(/^www\./i, '');
+        } catch (_) {
+            return '';
+        }
+    }
+
+    function getShareSubtitle(payload) {
+        if (!payload) return 'Ready to share';
+        const files = payload.files || [];
+        if (files.length > 0) {
+            const photos = files.filter((f) => f.isImage).length;
+            const videos = files.filter((f) => f.isVideo).length;
+            if (photos === files.length) return `${photos} photo${photos === 1 ? '' : 's'} ready`;
+            if (videos === files.length) return `${videos} video${videos === 1 ? '' : 's'} ready`;
+            return `${files.length} file${files.length === 1 ? '' : 's'} ready`;
+        }
+        if (payload.text) {
+            const url = extractFirstUrl(payload.text);
+            if (url) {
+                const ytId = extractYouTubeVideoId(url);
+                return ytId ? 'YouTube link ready' : 'Link ready';
+            }
+            return 'Text ready';
+        }
+        return 'Ready to share';
+    }
 
     function convertNativeFilePathToUrl(fileMeta) {
         if (!fileMeta) return '';
@@ -19477,7 +19570,8 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
                     size: fileObj.size || Number(f.size) || 0,
                     previewUrl,
                     isImage: mimeType.startsWith('image/'),
-                    isVideo: mimeType.startsWith('video/')
+                    isVideo: mimeType.startsWith('video/'),
+                    isAudio: mimeType.startsWith('audio/')
                 });
             } catch (err) {
                 console.warn('[SHARE] Failed reading shared file:', f?.name, err);
@@ -19487,6 +19581,10 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
     }
 
     function clearPendingShareState() {
+        if (shareState.waitTimer) {
+            clearInterval(shareState.waitTimer);
+            shareState.waitTimer = null;
+        }
         if (shareState.pendingPayload?.files) {
             for (const f of shareState.pendingPayload.files) {
                 if (f.previewUrl && f.previewUrl.startsWith('blob:')) {
@@ -19495,8 +19593,9 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
             }
         }
         shareState.pendingPayload = null;
-        shareState.selectedChatId = null;
+        shareState.selectedChatIds.clear();
         shareState.isSending = false;
+        shareState.filterText = '';
         window.__orionPendingShareRaw = null;
         try {
             window.OrionNativeShare?.clearPendingShare?.();
@@ -19504,6 +19603,8 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
     }
 
     function closeShareModal(clearData = true) {
+        if (shareState.isSending && !clearData) return;
+        if (shareState.isSending && clearData) return;
         if (shareState.modalEl) {
             shareState.modalEl.classList.remove('is-open');
         }
@@ -19511,13 +19612,16 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
             clearPendingShareState();
         }
     }
+    window.closeOrionShareModal = (clearData = true) => {
+        if (shareState.isSending) return;
+        closeShareModal(clearData);
+    };
 
     function canShareToChat(chatId, chatData, myUid) {
         if (!chatId || !chatData || !myUid) return false;
         if (isSystemChannelId(chatId)) return false;
         if (chatData.deleted === true) return false;
 
-        // Check group/channel ban & mute & read-only
         const isGroupOrChannel = Boolean(chatData.isGroup || chatData.isChannel || chatData.groupId);
         if (isGroupOrChannel) {
             if (chatData.bannedUsers?.[myUid] || chatData.bans?.[myUid]) return false;
@@ -19537,19 +19641,25 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
             }
         }
 
-        // Check global system mute
         if (!window.isGlobalAdmin?.() && window.isActiveMuteEntry?.(window.currentSystemMuteData)) {
             return false;
         }
         return true;
     }
 
+    function getMemberCount(chat) {
+        if (!chat) return 0;
+        if (typeof chat.memberCount === 'number' && chat.memberCount > 0) return chat.memberCount;
+        if (chat.members && typeof chat.members === 'object') return Object.keys(chat.members).length;
+        return 0;
+    }
+
     function collectShareDestinations() {
         const myUid = auth?.currentUser?.uid;
-        if (!myUid) return { dms: [], groups: [] };
+        if (!myUid) return { saved: null, recent: [], groups: [], dms: [] };
 
-        const dms = [];
-        const groups = [];
+        let saved = null;
+        const all = [];
         const seen = new Set();
 
         for (const [chatId, chat] of allChatsStore.entries()) {
@@ -19567,6 +19677,10 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
                 title = isGroupOrChannel ? 'Group Channel' : 'Direct Message';
             }
             let subtitle = isSaved ? 'Personal notes & media' : (isGroupOrChannel ? (chat.isChannel ? 'Channel' : 'Group') : 'Direct Message');
+            if (isGroupOrChannel && !isGroupSubChannel && !isSaved) {
+                const count = getMemberCount(chat);
+                if (count > 0) subtitle = `${chat.isChannel ? 'Channel' : 'Group'} · ${count} member${count === 1 ? '' : 's'}`;
+            }
             if (isGroupSubChannel) {
                 const parentGroup = allChatsStore.get(chat.groupId);
                 const groupName = chat.groupTitle || chat.groupName || parentGroup?.title || parentGroup?.name || 'Group';
@@ -19584,17 +19698,16 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
                 isSaved,
                 timestamp: Number(chat.timestamp || chat.lastMessageTime || 0)
             };
-            if (isGroupOrChannel) groups.push(item);
-            else dms.push(item);
+            if (isSaved) saved = item;
+            else all.push(item);
         }
 
-        const sorter = (a, b) => {
-            if (a.isSaved !== b.isSaved) return a.isSaved ? -1 : 1;
-            return b.timestamp - a.timestamp;
-        };
-        dms.sort(sorter);
-        groups.sort(sorter);
-        return { dms, groups };
+        all.sort((a, b) => b.timestamp - a.timestamp);
+        const recent = all.slice(0, 6);
+        const recentIds = new Set(recent.map((r) => r.chatId));
+        const groups = all.filter((i) => i.isGroup && !recentIds.has(i.chatId));
+        const dms = all.filter((i) => !i.isGroup && !recentIds.has(i.chatId));
+        return { saved, recent, groups, dms };
     }
 
     function ensureShareModal() {
@@ -19607,17 +19720,23 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
         overlay.className = 'orion-share-overlay';
         overlay.innerHTML = `
             <div class="orion-share-sheet" role="dialog" aria-modal="true" aria-label="Share to Orion">
-                <div class="orion-share-handle"></div>
                 <div class="orion-share-header">
-                    <h3 class="orion-share-title">Share to Orion</h3>
+                    <div class="orion-share-header-text">
+                        <h3 class="orion-share-title">Share to Orion</h3>
+                        <p class="orion-share-subtitle" id="orion-share-subtitle">Ready to share</p>
+                    </div>
                     <button type="button" class="orion-share-close" id="orion-share-close-btn" aria-label="Close">&times;</button>
                 </div>
                 <div class="orion-share-preview" id="orion-share-preview"></div>
                 <div class="orion-share-search-wrap">
-                    <input type="text" class="orion-share-search" id="orion-share-search-input" placeholder="Search DMs or channels..." autocomplete="off" />
+                    <div class="orion-share-search-inner">
+                        <span class="orion-share-search-icon" aria-hidden="true">${SHARE_SVGS.search}</span>
+                        <input type="text" class="orion-share-search" id="orion-share-search-input" placeholder="Search chats, groups, or people..." autocomplete="off" />
+                    </div>
                 </div>
                 <div class="orion-share-list" id="orion-share-list"></div>
                 <div class="orion-share-footer">
+                    <div class="orion-share-selected-chips" id="orion-share-selected-chips"></div>
                     <div class="orion-share-progress-wrap" id="orion-share-progress-wrap">
                         <div class="orion-share-progress-label">
                             <span id="orion-share-progress-text">Sending...</span>
@@ -19635,7 +19754,6 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
         document.body.appendChild(overlay);
         shareState.modalEl = overlay;
 
-        const sheet = overlay.querySelector('.orion-share-sheet');
         overlay.addEventListener('click', (e) => {
             if (e.target === overlay && !shareState.isSending) {
                 closeShareModal(true);
@@ -19645,41 +19763,23 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
             if (!shareState.isSending) closeShareModal(true);
         });
         overlay.querySelector('#orion-share-search-input').addEventListener('input', (e) => {
-            renderShareDestinationList(e.target.value || '');
+            shareState.filterText = e.target.value || '';
+            renderShareDestinationList(shareState.filterText);
         });
         overlay.querySelector('#orion-share-send-btn').addEventListener('click', () => {
-            if (shareState.selectedChatId && !shareState.isSending) {
-                executeShareSend(shareState.selectedChatId);
+            if (shareState.selectedChatIds.size > 0 && !shareState.isSending) {
+                executeShareSend(Array.from(shareState.selectedChatIds));
             }
         });
 
-        // Swipe-down to dismiss on mobile
-        sheet.addEventListener('touchstart', (e) => {
-            if (shareState.isSending) return;
-            const target = e.target;
-            const listEl = overlay.querySelector('#orion-share-list');
-            if (listEl && listEl.contains(target) && listEl.scrollTop > 0) return;
-            shareState.touchStartY = e.touches?.[0]?.clientY ?? null;
-        }, { passive: true });
-        sheet.addEventListener('touchmove', (e) => {
-            if (shareState.touchStartY === null || shareState.isSending) return;
-            const dy = (e.touches?.[0]?.clientY ?? shareState.touchStartY) - shareState.touchStartY;
-            if (dy > 0) {
-                sheet.style.transform = `translateY(${Math.min(dy, 260)}px)`;
-            }
-        }, { passive: true });
-        sheet.addEventListener('touchend', (e) => {
-            if (shareState.touchStartY === null) return;
-            const endY = e.changedTouches?.[0]?.clientY ?? shareState.touchStartY;
-            const dy = endY - shareState.touchStartY;
-            shareState.touchStartY = null;
-            sheet.style.transform = '';
-            if (dy > 95 && !shareState.isSending) {
-                closeShareModal(true);
-            }
-        }, { passive: true });
-
         return overlay;
+    }
+
+    function updateShareSubtitle() {
+        const overlay = shareState.modalEl;
+        if (!overlay) return;
+        const subEl = overlay.querySelector('#orion-share-subtitle');
+        if (subEl) subEl.textContent = getShareSubtitle(shareState.pendingPayload);
     }
 
     function renderSharePreview() {
@@ -19688,50 +19788,124 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
         const payload = shareState.pendingPayload;
         if (!previewEl || !payload) return;
 
-        const parts = [];
+        const existingCaption = overlay.querySelector('#orion-share-caption-input')?.value;
         const files = payload.files || [];
-        if (files.length > 0) {
+        const hasFiles = files.length > 0;
+        const firstUrl = extractFirstUrl(payload.text || '');
+        const ytId = firstUrl ? extractYouTubeVideoId(firstUrl) : '';
+        const parts = [];
+
+        if (hasFiles) {
             parts.push('<div class="orion-share-media-strip">');
-            for (const f of files) {
+            files.forEach((f, idx) => {
+                const removeBtn = files.length > 1
+                    ? `<button type="button" class="orion-share-thumb-remove" data-remove-file-idx="${idx}" aria-label="Remove">&times;</button>`
+                    : '';
+                const sizeStr = typeof formatStorageBytes === 'function' ? formatStorageBytes(f.size) : '';
                 if (f.isImage && f.previewUrl) {
-                    parts.push(`<div class="orion-share-thumb"><img src="${escapeHTML(f.previewUrl)}" alt="${escapeHTML(f.name)}" /></div>`);
+                    parts.push(`<div class="orion-share-thumb"><img src="${escapeHTML(f.previewUrl)}" alt="${escapeHTML(f.name)}" />${removeBtn}</div>`);
                 } else if (f.isVideo && f.previewUrl) {
-                    parts.push(`<div class="orion-share-thumb"><video src="${escapeHTML(f.previewUrl)}" muted playsinline></video><span class="orion-share-thumb-badge">VID</span></div>`);
+                    parts.push(`<div class="orion-share-thumb"><video src="${escapeHTML(f.previewUrl)}" muted playsinline></video><span class="orion-share-thumb-badge">VIDEO</span>${removeBtn}</div>`);
                 } else {
-                    const sizeStr = typeof formatStorageBytes === 'function' ? formatStorageBytes(f.size) : '';
-                    parts.push(`<div class="orion-share-file-chip"><span>📎</span><span class="orion-share-file-chip-name">${escapeHTML(f.name)}</span>${sizeStr ? `<span style="opacity:.6;font-size:11px;">${escapeHTML(sizeStr)}</span>` : ''}</div>`);
+                    const iconSvg = f.isAudio ? SHARE_SVGS.audio : SHARE_SVGS.file;
+                    parts.push(`<div class="orion-share-file-chip"><span class="orion-share-file-chip-icon">${iconSvg}</span><div class="orion-share-file-chip-meta"><span class="orion-share-file-chip-name">${escapeHTML(f.name)}</span>${sizeStr ? `<span class="orion-share-file-chip-size">${escapeHTML(sizeStr)}</span>` : ''}</div>${removeBtn}</div>`);
                 }
-            }
+            });
             parts.push('</div>');
         }
 
-        if (payload.text) {
-            parts.push(`<div class="orion-share-text-box">${escapeHTML(payload.text)}</div>`);
+        if (firstUrl) {
+            const domain = getUrlDomain(firstUrl);
+            const thumbHtml = ytId
+                ? `<img class="orion-share-link-thumb" src="https://i.ytimg.com/vi/${escapeHTML(ytId)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.style.display='none';" />`
+                : `<span class="orion-share-link-icon">${SHARE_SVGS.link}</span>`;
+            parts.push(`<div class="orion-share-link-card">${thumbHtml}<div class="orion-share-link-meta"><span class="orion-share-link-domain">${escapeHTML(domain || 'Shared Link')}</span><span class="orion-share-link-url">${escapeHTML(firstUrl)}</span></div></div>`);
         }
 
-        parts.push(`<input type="text" class="orion-share-caption" id="orion-share-caption-input" placeholder="Add a message..." />`);
+        const placeholder = hasFiles ? 'Add a message...' : 'Edit message before sending...';
+        const initialVal = typeof existingCaption === 'string'
+            ? existingCaption
+            : (hasFiles ? '' : (payload.text || ''));
+        parts.push(`<textarea rows="1" class="orion-share-caption" id="orion-share-caption-input" placeholder="${placeholder}">${escapeHTML(initialVal)}</textarea>`);
+
         previewEl.innerHTML = parts.join('');
+        updateShareSubtitle();
+
+        previewEl.querySelectorAll('[data-remove-file-idx]').forEach((btn) => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const idx = Number(btn.dataset.removeFileIdx);
+                if (!Number.isInteger(idx) || !shareState.pendingPayload?.files?.[idx]) return;
+                const removed = shareState.pendingPayload.files.splice(idx, 1)[0];
+                if (removed?.previewUrl?.startsWith('blob:')) {
+                    try { URL.revokeObjectURL(removed.previewUrl); } catch (_) {}
+                }
+                renderSharePreview();
+            });
+        });
     }
 
-    function updateShareSendButton() {
+    function renderSelectedChipsAndButton() {
         const overlay = shareState.modalEl;
         if (!overlay) return;
+        const chipsEl = overlay.querySelector('#orion-share-selected-chips');
         const btn = overlay.querySelector('#orion-share-send-btn');
+        const ids = Array.from(shareState.selectedChatIds);
+
+        if (chipsEl) {
+            if (ids.length === 0 || shareState.isSending) {
+                chipsEl.classList.remove('has-items');
+                chipsEl.innerHTML = '';
+            } else {
+                chipsEl.classList.add('has-items');
+                chipsEl.innerHTML = ids.map((cid) => {
+                    const chat = allChatsStore.get(cid);
+                    const name = chat?.title || chat?.name || (isSavedMessagesChatId(cid) ? 'Saved Messages' : 'Chat');
+                    return `<span class="orion-share-selected-chip">${escapeHTML(name)}<button type="button" data-unselect-chat="${escapeHTML(cid)}" aria-label="Remove">&times;</button></span>`;
+                }).join('');
+                chipsEl.querySelectorAll('[data-unselect-chat]').forEach((b) => {
+                    b.addEventListener('click', () => {
+                        const cid = b.dataset.unselectChat;
+                        shareState.selectedChatIds.delete(cid);
+                        overlay.querySelectorAll(`.orion-share-row[data-chat-id="${CSS.escape ? CSS.escape(cid) : cid}"]`).forEach((r) => r.classList.remove('is-selected'));
+                        renderSelectedChipsAndButton();
+                    });
+                });
+            }
+        }
+
         if (!btn) return;
         if (shareState.isSending) {
             btn.disabled = true;
             btn.textContent = 'Sending...';
             return;
         }
-        if (shareState.selectedChatId) {
-            const chat = allChatsStore.get(shareState.selectedChatId);
-            const name = chat?.title || chat?.name || 'selected chat';
+        if (ids.length === 0) {
+            btn.disabled = true;
+            btn.textContent = 'Select a chat to send';
+        } else if (ids.length === 1) {
+            const chat = allChatsStore.get(ids[0]);
+            const name = chat?.title || chat?.name || (isSavedMessagesChatId(ids[0]) ? 'Saved Messages' : 'chat');
             btn.disabled = false;
             btn.textContent = `Send to ${name}`;
         } else {
-            btn.disabled = true;
-            btn.textContent = 'Select a chat to send';
+            btn.disabled = false;
+            btn.textContent = `Send to ${ids.length} chats`;
         }
+    }
+
+    function renderShareSkeleton() {
+        const overlay = ensureShareModal();
+        const listEl = overlay.querySelector('#orion-share-list');
+        if (!listEl) return;
+        listEl.innerHTML = `<div class="orion-share-skeleton">${Array.from({ length: 6 }).map(() => `
+            <div class="orion-share-skeleton-row">
+                <div class="orion-share-skeleton-circle"></div>
+                <div class="orion-share-skeleton-lines">
+                    <div class="orion-share-skeleton-line"></div>
+                    <div class="orion-share-skeleton-line is-short"></div>
+                </div>
+            </div>`).join('')}</div>`;
     }
 
     function renderShareDestinationList(filterText = '') {
@@ -19739,43 +19913,66 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
         const listEl = overlay.querySelector('#orion-share-list');
         if (!listEl) return;
 
-        const q = String(filterText || '').trim().toLowerCase();
-        const { dms, groups } = collectShareDestinations();
-        const match = (item) => !q || item.title.toLowerCase().includes(q) || item.subtitle.toLowerCase().includes(q);
-        const filteredDms = dms.filter(match);
-        const filteredGroups = groups.filter(match);
+        if (!auth?.currentUser?.uid || allChatsStore.size === 0) {
+            renderShareSkeleton();
+            return;
+        }
 
-        if (filteredDms.length === 0 && filteredGroups.length === 0) {
+        const q = String(filterText || '').trim().toLowerCase();
+        const { saved, recent, groups, dms } = collectShareDestinations();
+        const match = (item) => item && (!q || item.title.toLowerCase().includes(q) || item.subtitle.toLowerCase().includes(q));
+
+        const showSaved = match(saved);
+        const fRecent = recent.filter(match);
+        const fGroups = groups.filter(match);
+        const fDms = dms.filter(match);
+
+        if (!showSaved && fRecent.length === 0 && fGroups.length === 0 && fDms.length === 0) {
             listEl.innerHTML = `<div class="orion-share-empty">${q ? 'No matching chats found.' : 'No eligible chats available.'}</div>`;
             return;
         }
 
+        const renderAvatar = (item) => {
+            if (item.isSaved) {
+                return `<div class="orion-share-avatar is-saved-icon" aria-hidden="true">${SHARE_SVGS.bookmark}</div>`;
+            }
+            if (window.Orion?.ui?.renderAvatarHtml) {
+                const cls = item.isGroup ? 'orion-default-avatar is-group' : 'orion-default-avatar';
+                return `<div class="orion-share-avatar">${window.Orion.ui.renderAvatarHtml(item.photo || '', { size: 40, iconSize: 19, imgClass: 'orion-share-avatar-img', fallbackClass: cls, alt: item.title })}</div>`;
+            }
+            const svg = window.getOrionSvg ? window.getOrionSvg('user', 19) : '';
+            return `<div class="orion-share-avatar"><div class="orion-default-avatar${item.isGroup ? ' is-group' : ''}" style="width:40px;height:40px;" aria-hidden="true">${svg}</div></div>`;
+        };
+
         const renderRow = (item) => {
-            const isSelected = shareState.selectedChatId === item.chatId;
-            const initial = escapeHTML((item.title || '?').charAt(0).toUpperCase());
-            const avatarInner = item.photo
-                ? `<img src="${escapeHTML(item.photo)}" alt="" onerror="this.remove();" />`
-                : (item.isSaved ? '🔖' : initial);
+            const isSelected = shareState.selectedChatIds.has(item.chatId);
             return `
-                <button type="button" class="orion-share-row${isSelected ? ' is-selected' : ''}${item.isGroupSubChannel ? ' is-group-channel' : ''}" data-chat-id="${escapeHTML(item.chatId)}" data-chat-title="${escapeHTML(item.title)}">
-                    <div class="orion-share-avatar">${avatarInner}</div>
+                <button type="button" class="orion-share-row${isSelected ? ' is-selected' : ''}${item.isSaved ? ' is-saved-pin' : ''}${item.isGroupSubChannel ? ' is-group-channel' : ''}" data-chat-id="${escapeHTML(item.chatId)}" data-chat-title="${escapeHTML(item.title)}">
+                    ${renderAvatar(item)}
                     <div class="orion-share-meta">
                         <div class="orion-share-name">${escapeHTML(item.title)}</div>
                         <div class="orion-share-sub">${escapeHTML(item.subtitle)}</div>
                     </div>
-                    <span class="orion-share-send-pill">Send</span>
+                    <span class="orion-share-check" aria-hidden="true">${SHARE_SVGS.check}</span>
                 </button>
             `;
         };
 
         const html = [];
-        if (filteredDms.length > 0) {
-            html.push('<div class="orion-share-section-label">Direct Messages</div>');
-            html.push(...filteredDms.map(renderRow));
+        if (showSaved) {
+            html.push(renderRow(saved));
         }
-        if (filteredGroups.length > 0) {
+        if (fRecent.length > 0) {
+            html.push(`<div class="orion-share-section-label">${q ? 'Matches' : 'Recent'}</div>`);
+            html.push(...fRecent.map(renderRow));
+        }
+        if (fGroups.length > 0) {
             html.push('<div class="orion-share-section-label">Groups & Channels</div>');
-            html.push(...filteredGroups.map(renderRow));
+            html.push(...fGroups.map(renderRow));
+        }
+        if (fDms.length > 0) {
+            html.push('<div class="orion-share-section-label">Direct Messages</div>');
+            html.push(...fDms.map(renderRow));
         }
         listEl.innerHTML = html.join('');
 
@@ -19783,10 +19980,15 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
             row.addEventListener('click', () => {
                 if (shareState.isSending) return;
                 const cid = row.dataset.chatId;
-                shareState.selectedChatId = cid;
-                listEl.querySelectorAll('.orion-share-row').forEach((r) => r.classList.toggle('is-selected', r.dataset.chatId === cid));
-                updateShareSendButton();
-                executeShareSend(cid);
+                if (!cid) return;
+                if (shareState.selectedChatIds.has(cid)) {
+                    shareState.selectedChatIds.delete(cid);
+                    row.classList.remove('is-selected');
+                } else {
+                    shareState.selectedChatIds.add(cid);
+                    row.classList.add('is-selected');
+                }
+                renderSelectedChipsAndButton();
             });
         });
     }
@@ -19821,108 +20023,133 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
         }
     }
 
-    async function executeShareSend(destChatId) {
+    async function executeShareSend(destChatIds) {
         const payload = shareState.pendingPayload;
-        if (!payload || !destChatId || shareState.isSending) return;
+        const targets = Array.isArray(destChatIds) ? destChatIds.filter(Boolean) : [];
+        if (!payload || targets.length === 0 || shareState.isSending) return;
 
         const overlay = ensureShareModal();
-        const caption = (overlay.querySelector('#orion-share-caption-input')?.value || '').trim();
-        const combinedText = [caption, payload.text].filter(Boolean).join(caption && payload.text ? '\n' : '');
+        const captionInput = overlay.querySelector('#orion-share-caption-input');
+        const captionVal = (captionInput?.value || '').trim();
         const files = payload.files || [];
+        const combinedText = files.length > 0
+            ? [captionVal, payload.text].filter(Boolean).join(captionVal && payload.text ? '\n' : '')
+            : (captionVal || payload.text || '').trim();
 
         const progressWrap = overlay.querySelector('#orion-share-progress-wrap');
         const progressText = overlay.querySelector('#orion-share-progress-text');
         const progressPct = overlay.querySelector('#orion-share-progress-pct');
         const progressFill = overlay.querySelector('#orion-share-progress-fill');
+        const sendBtn = overlay.querySelector('#orion-share-send-btn');
 
         shareState.isSending = true;
-        updateShareSendButton();
+        renderSelectedChipsAndButton();
         progressWrap.classList.add('is-active');
-        progressText.textContent = files.length > 0 ? `Uploading ${files.length} file${files.length > 1 ? 's' : ''}...` : 'Sending message...';
+        progressText.textContent = files.length > 0
+            ? `Uploading ${files.length} file${files.length > 1 ? 's' : ''}...`
+            : `Sending to ${targets.length === 1 ? 'chat' : `${targets.length} chats`}...`;
         progressPct.textContent = files.length > 0 ? '0%' : '50%';
         progressFill.style.width = files.length > 0 ? '6%' : '50%';
 
+        const totalUnits = Math.max(1, targets.length * Math.max(1, files.length));
+        let completedUnits = 0;
+
         try {
-            if (files.length > 0) {
-                for (let i = 0; i < files.length; i++) {
-                    const item = files[i];
-                    const itemCaption = i === 0 ? combinedText : '';
-                    progressText.textContent = files.length > 1
-                        ? `Uploading ${i + 1} of ${files.length}: ${item.name}`
-                        : `Uploading ${item.name}...`;
-                    await sendStagedAttachmentMessage(item, {
-                        destChatId,
-                        captionText: itemCaption,
-                        onProgress: (pct, statusLabel, barPct) => {
-                            const rawPct = typeof barPct === 'number' ? barPct : (typeof pct === 'number' ? pct : 0);
-                            const overall = Math.min(100, Math.round(((i + rawPct / 100) / files.length) * 100));
-                            progressPct.textContent = `${overall}%`;
-                            progressFill.style.width = `${Math.max(4, overall)}%`;
-                            if (statusLabel) progressText.textContent = statusLabel;
-                        }
-                    });
+            for (let tIdx = 0; tIdx < targets.length; tIdx++) {
+                const destChatId = targets[tIdx];
+                if (files.length > 0) {
+                    for (let i = 0; i < files.length; i++) {
+                        const item = files[i];
+                        const itemCaption = i === 0 ? combinedText : '';
+                        progressText.textContent = files.length > 1
+                            ? `Uploading ${i + 1}/${files.length}: ${item.name}`
+                            : `Uploading ${item.name}...`;
+                        if (sendBtn) sendBtn.textContent = `Sending...`;
+                        await sendStagedAttachmentMessage(item, {
+                            destChatId,
+                            captionText: itemCaption,
+                            onProgress: (pct, statusLabel, barPct) => {
+                                const rawPct = typeof barPct === 'number' ? barPct : (typeof pct === 'number' ? pct : 0);
+                                const overall = Math.min(100, Math.round(((completedUnits + rawPct / 100) / totalUnits) * 100));
+                                progressPct.textContent = `${overall}%`;
+                                progressFill.style.width = `${Math.max(4, overall)}%`;
+                                if (sendBtn) sendBtn.textContent = `Sending ${overall}%`;
+                                if (statusLabel) progressText.textContent = statusLabel;
+                            }
+                        });
+                        completedUnits++;
+                    }
+                } else if (combinedText) {
+                    await sendSharedTextMessage(destChatId, combinedText);
+                    completedUnits++;
+                    const overall = Math.min(100, Math.round((completedUnits / totalUnits) * 100));
+                    progressPct.textContent = `${overall}%`;
+                    progressFill.style.width = `${overall}%`;
                 }
-            } else if (combinedText) {
-                await sendSharedTextMessage(destChatId, combinedText);
             }
 
             progressPct.textContent = '100%';
             progressFill.style.width = '100%';
-            const chatTitle = allChatsStore.get(destChatId)?.title || allChatsStore.get(destChatId)?.name || 'Chat';
+            try { window.Orion?.native?.haptics?.impact?.('Light'); } catch (_) {}
+
+            const singleTarget = targets.length === 1 ? targets[0] : null;
+            const singleTitle = singleTarget
+                ? (allChatsStore.get(singleTarget)?.title || allChatsStore.get(singleTarget)?.name || (isSavedMessagesChatId(singleTarget) ? 'Saved Messages' : 'Chat'))
+                : '';
+
+            shareState.isSending = false;
             closeShareModal(true);
-            try {
-                await openChat(destChatId, chatTitle);
-            } catch (_) {}
-            showNotification('Shared!', 'success');
+
+            if (singleTarget) {
+                try {
+                    await openChat(singleTarget, singleTitle);
+                    scrollMessagesToBottom({ force: true, smooth: false });
+                } catch (_) {}
+                showNotification(`Shared to ${singleTitle}`, 'success');
+            } else {
+                showNotification(`Shared to ${targets.length} chats`, 'success');
+            }
         } catch (err) {
             console.error('[SHARE] Failed to send shared payload:', err);
             showNotification(err?.message ? `Share failed: ${err.message}` : 'Could not send shared content.', 'error');
             shareState.isSending = false;
             progressWrap.classList.remove('is-active');
-            updateShareSendButton();
+            renderSelectedChipsAndButton();
         }
     }
 
     function openShareModalWhenReady() {
         if (!shareState.pendingPayload) return;
-        const myUid = auth?.currentUser?.uid;
-        if (!myUid) {
-            if (!shareState.waitTimer) {
-                shareState.waitTimer = setInterval(() => {
-                    if (auth?.currentUser?.uid && allChatsStore.size > 0) {
-                        clearInterval(shareState.waitTimer);
-                        shareState.waitTimer = null;
-                        openShareModalWhenReady();
-                    }
-                }, 400);
-            }
-            return;
-        }
-        if (allChatsStore.size === 0) {
+
+        const overlay = ensureShareModal();
+        const progressWrap = overlay.querySelector('#orion-share-progress-wrap');
+        if (progressWrap) progressWrap.classList.remove('is-active');
+        renderSharePreview();
+        renderSelectedChipsAndButton();
+        overlay.classList.add('is-open');
+
+        if (!auth?.currentUser?.uid || allChatsStore.size === 0) {
+            renderShareSkeleton();
             if (!shareState.waitTimer) {
                 let attempts = 0;
                 shareState.waitTimer = setInterval(() => {
                     attempts++;
-                    if (allChatsStore.size > 0 || attempts >= 25) {
+                    if ((auth?.currentUser?.uid && allChatsStore.size > 0) || attempts >= 40) {
                         clearInterval(shareState.waitTimer);
                         shareState.waitTimer = null;
-                        openShareModalWhenReady();
+                        if (shareState.pendingPayload) {
+                            renderShareDestinationList(shareState.filterText);
+                            renderSelectedChipsAndButton();
+                        }
                     }
                 }, 300);
             }
             return;
         }
 
-        const overlay = ensureShareModal();
         const searchInput = overlay.querySelector('#orion-share-search-input');
-        const progressWrap = overlay.querySelector('#orion-share-progress-wrap');
-        if (searchInput) searchInput.value = '';
-        if (progressWrap) progressWrap.classList.remove('is-active');
-        shareState.selectedChatId = null;
-        renderSharePreview();
-        renderShareDestinationList('');
-        updateShareSendButton();
-        overlay.classList.add('is-open');
+        if (searchInput && !shareState.filterText) searchInput.value = '';
+        renderShareDestinationList(shareState.filterText);
     }
 
     async function handleIncomingSharePayload(rawPayload) {
