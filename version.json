@@ -1,9 +1,9 @@
 {
-  "version": "2.0.136",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.136/bundle.zip",
-  "checksum": "594c9d56bd492ef5d14c0c339819b72f10ebff60f5538005de4d6a66c8b83a4b",
+  "version": "2.0.137",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.137/bundle.zip",
+  "checksum": "03e7a9dba4e54df6a0f82dffbc51cbbd77e233e8e649a260fdbd0f47cec37a81",
   "postToUpdates": false,
-  "notes": "Orion Chat v2.0.136 (OTA): Upgraded Channel/DM Details into ONE spacious 860x680 Settings-style sidebar-tabbed Hub with real group avatar, exact synced member count, auto-delete badge, DM-only actions hidden on Groups, and single-source-of-truth setGroupMuteState(); registered all 6 Games Library games (/flags, /wordrush, /doodle, /spy, /uno, /monopoly) in SLASH_COMMANDS; added orion-picker-cache-v1 + RAM blob map and setPickerData/getPickerData in local-store.js; and deployed RTDB rules fix resolving Admin Remove Beta Tester PERMISSION_DENIED.",
+  "notes": "Orion Chat v2.0.137 (OTA): Removed all visible ESC text badges next to modal close buttons; added explicit coAdmin permission toggle and window.Orion.canManageGroupInfo() gating with hardened RTDB rules on group metadata; rendered permanent saved quotes directly in Hub Pinned & Quotes from standalone quoteHallOfFame snapshots; and overhauled Games Leaderboard modal (680px desktop / full-screen mobile, header scope toggle, arrow-free wrapping game pills, elevated Top-3 podium, non-truncated per-game win chips, shared default avatars, and click-to-open unified User Profile).",
   "apkVersion": "2.0.125",
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.125/Orion-v2.0.125.apk",
   "androidApk": {
