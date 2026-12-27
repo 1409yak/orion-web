@@ -1,9 +1,9 @@
 {
-  "version": "2.0.135",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.135/bundle.zip",
-  "checksum": "b4aaf0176655482ad586e8901d26762923e95f50645c6aa3e969d5eb1ca5f65f",
+  "version": "2.0.136",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.136/bundle.zip",
+  "checksum": "594c9d56bd492ef5d14c0c339819b72f10ebff60f5538005de4d6a66c8b83a4b",
   "postToUpdates": false,
-  "notes": "Orion Chat v2.0.135 (OTA): Hardened auto-scroll via getChatScrollEl(), overflow-anchor: none, and sync+rAF+60ms snaps; redesigned Channel & DM Details modal with dimmed click-outside backdrop, top-right X button, SVG quick-action pills, DM avatar/group icon header, compact auto height, thin scrollbars, and proper Escape/Android Back priority; unified mini-profile popover directly into the single #user-view-modal (z-index: 1400 > 1250) with Block/Unblock; and added shared window.Orion.ui.renderAvatarHtml() / applyAvatarFallback() replacing blank purple circles.",
+  "notes": "Orion Chat v2.0.136 (OTA): Upgraded Channel/DM Details into ONE spacious 860x680 Settings-style sidebar-tabbed Hub with real group avatar, exact synced member count, auto-delete badge, DM-only actions hidden on Groups, and single-source-of-truth setGroupMuteState(); registered all 6 Games Library games (/flags, /wordrush, /doodle, /spy, /uno, /monopoly) in SLASH_COMMANDS; added orion-picker-cache-v1 + RAM blob map and setPickerData/getPickerData in local-store.js; and deployed RTDB rules fix resolving Admin Remove Beta Tester PERMISSION_DENIED.",
   "apkVersion": "2.0.125",
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.125/Orion-v2.0.125.apk",
   "androidApk": {
