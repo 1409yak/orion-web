@@ -287,7 +287,7 @@ window.uploadAndSendOrionVoiceNote = async function(audioFile, durationMs = 0) {
         const fileId = uploaded?.id || uploaded?.fileId || '';
         const audioUrl = uploaded?.url || (fileId ? `${CLOUDFLARE_FCM_WORKER_URL}/download-file/${encodeURIComponent(fileId)}?name=${encodeURIComponent(audioFile.name)}` : '');
         if (!audioUrl) throw new Error('Upload returned no URL');
-        const senderName = document.getElementById('current-user-name')?.innerText || auth.currentUser?.displayName || 'User';
+        const senderName = (typeof window.getCurrentUserDisplayName === 'function' ? window.getCurrentUserDisplayName() : '') || 'User';
         const ts = typeof window.getServerTime === 'function' ? window.getServerTime() : Date.now();
         const msgRef = push(ref(db, basePath));
         await set(msgRef, {
@@ -806,7 +806,7 @@ async function sendImageMessage(imageData, targetChatId = null) {
     const msgBasePath = getChatMessagesBasePath(destChatId);
     if (!msgBasePath) throw new Error('Cannot determine message path for attachment.');
     const mKey = push(ref(db, msgBasePath)).key;
-    const senderName = document.getElementById('current-user-name')?.innerText || auth.currentUser?.displayName || "User";
+    const senderName = (typeof window.getCurrentUserDisplayName === 'function' ? window.getCurrentUserDisplayName() : '') || 'User';
     
     // Resolve identity if in a channel
     let identityName = senderName;
@@ -1457,7 +1457,7 @@ export async function sendStagedAttachmentMessage(stagedItem, { destChatId = ori
         if (!msgBasePath) throw new Error('Cannot determine message path for media upload.');
         const msgRef = push(ref(db, msgBasePath));
         const msgId = msgRef.key;
-        const senderName = (typeof window.getCurrentUserDisplayName === 'function' ? window.getCurrentUserDisplayName() : '') || document.getElementById('current-user-name')?.innerText || auth.currentUser?.displayName || "User";
+        const senderName = (typeof window.getCurrentUserDisplayName === 'function' ? window.getCurrentUserDisplayName() : '') || 'User';
         let identityName = senderName;
         if (!isBugReportsDest && !isSavedDest) {
             try {

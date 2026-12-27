@@ -1,9 +1,9 @@
 {
-  "version": "2.0.139",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.139/bundle.zip",
-  "checksum": "f3d9d26cf3c638f6777190eaaf5fac2ca27dcd6f3552e3dbee45fa020d4eec25",
+  "version": "2.0.140",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.140/bundle.zip",
+  "checksum": "aac6cace5a6655f988e656a7b9bb8c78decc32fac1160a40e75b690578c4a6ca",
   "postToUpdates": false,
-  "notes": "Orion Chat v2.0.139 (OTA): Fixed Android video share failures (supports @capgo/capacitor-share-target texts[]/title payload alongside MainActivity.java, strict video MIME/extension normalization, single-upload uploadAndBroadcastAttachment() avoiding duplicate uploads and silent returns, graceful poster fallback, deferred intent clearing, and explicit error toasts); locked Share UI with a full-width Sending Progress Banner hiding the Send button during upload with synchronous double-tap guard; and centralized live RTDB display-name resolution via resolveUserDisplayName()/getCurrentUserDisplayName() synced into local-store.js and Firebase Auth updateProfile().",
+  "notes": "Orion Chat v2.0.140 (OTA): Fixed Share sheet silent error suppression (raised #notification-container z-index above overlay + added inline red error banner with stage tracking read-file/upload-video/send-message); added live version stamp (v2.0.140) in Share header subtitle; enabled Filesystem.readFile fallback when @capgo/capacitor-share-target omits size/path; deduplicated overlapping native share events; forced inline display:none on Share Send button while sending; and consolidated remaining display-name fallbacks onto getCurrentUserDisplayName()/getDisplayName().",
   "apkVersion": "2.0.125",
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.125/Orion-v2.0.125.apk",
   "androidApk": {

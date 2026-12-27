@@ -1268,18 +1268,18 @@ export function resolveUserDisplayName(uid, fallbackName = '') {
 
     if (targetUid && myUid && targetUid === myUid) {
         const live = window.currentUserData;
-        if (live && (live.displayName || live.name || live.username)) {
-            return String(live.displayName || live.name || live.username).trim().substring(0, 15);
+        if (live && (live.displayName || live.username || live.name || live.email)) {
+            return getDisplayName(live);
         }
     }
     if (targetUid) {
         const dirEntry = window.orionUsersDirectoryCache?.get?.(targetUid);
-        if (dirEntry && (dirEntry.displayName || dirEntry.username)) {
-            return String(dirEntry.displayName || dirEntry.username).trim().substring(0, 15);
+        if (dirEntry && (dirEntry.displayName || dirEntry.username || dirEntry.name)) {
+            return getDisplayName(dirEntry);
         }
         const stored = window.Orion?.store?.getUser?.(targetUid);
-        if (stored && (stored.displayName || stored.name || stored.username)) {
-            return String(stored.displayName || stored.name || stored.username).trim().substring(0, 15);
+        if (stored && (stored.displayName || stored.username || stored.name)) {
+            return getDisplayName(stored);
         }
     }
     if (fallbackName) {
@@ -1761,7 +1761,7 @@ export async function fetchWorkerWithAuth(url, options = {}) {
     return response;
 }
 
-export const CURRENT_APP_VERSION = '2.0.139';
+export const CURRENT_APP_VERSION = '2.0.140';
 
 export const CURRENT_VERSION = CURRENT_APP_VERSION;
 

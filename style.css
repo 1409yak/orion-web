@@ -12650,7 +12650,7 @@ body.liquid-glass .user-profile-btn.has-nameplate {
     position: fixed;
     top: 25px;
     right: 25px;
-    z-index: 9999;
+    z-index: 13000;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -29438,6 +29438,26 @@ select optgroup {
 
 .orion-share-send-btn.is-hidden {
     display: none !important;
+}
+
+.orion-share-error-banner {
+    display: none;
+    width: 100%;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    border-radius: 10px;
+    background: rgba(239, 68, 68, 0.16);
+    border: 1px solid rgba(248, 113, 113, 0.55);
+    color: #fecaca;
+    font-size: 12.5px;
+    line-height: 1.38;
+    font-weight: 500;
+    box-sizing: border-box;
+    word-break: break-word;
+}
+
+.orion-share-error-banner.is-visible {
+    display: block;
 }
 
 .orion-share-sending-banner {
