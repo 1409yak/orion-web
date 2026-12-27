@@ -1,9 +1,9 @@
 {
-  "version": "2.0.140",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.140/bundle.zip",
-  "checksum": "aac6cace5a6655f988e656a7b9bb8c78decc32fac1160a40e75b690578c4a6ca",
+  "version": "2.0.141",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.141/bundle.zip",
+  "checksum": "5c5ab3d22a9a0a9254bceccd6d08464d81cf68c602a52a53946dbd663cd0d226",
   "postToUpdates": false,
-  "notes": "Orion Chat v2.0.140 (OTA): Fixed Share sheet silent error suppression (raised #notification-container z-index above overlay + added inline red error banner with stage tracking read-file/upload-video/send-message); added live version stamp (v2.0.140) in Share header subtitle; enabled Filesystem.readFile fallback when @capgo/capacitor-share-target omits size/path; deduplicated overlapping native share events; forced inline display:none on Share Send button while sending; and consolidated remaining display-name fallbacks onto getCurrentUserDisplayName()/getDisplayName().",
+  "notes": "Orion Chat v2.0.141 (Silent OTA): Fixed Worker /api/upload/init HTTP 500 + CORS headers (provisioned RESUMABLE_SESSION_SECRET + global try/catch + CORS on all error responses), fixed ReferenceError: readIndex is not defined in media-cache.js, eliminated dead blob: URL ERR_FILE_NOT_FOUND spam (live DOM/chatViewPool eviction guard + local-store blob stripping + one-shot avatar recovery), and normalized shared photo MIME/extensions and stage labels.",
   "apkVersion": "2.0.125",
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.125/Orion-v2.0.125.apk",
   "androidApk": {

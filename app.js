@@ -6186,6 +6186,13 @@ window.Orion.ui.isUsableAvatarUrl = function(raw) {
 
 window.Orion.ui.applyAvatarFallback = function(imgEl, size = 34, iconSize = 16) {
     if (!imgEl || !imgEl.parentNode) return;
+    const failedSrc = String(imgEl.getAttribute('src') || imgEl.currentSrc || '').trim();
+    const origSrc = String(imgEl.dataset?.origSrc || '').trim();
+    if (/^blob:/i.test(failedSrc) && /^https?:/i.test(origSrc) && !imgEl.dataset?.blobFallbackTried) {
+        imgEl.dataset.blobFallbackTried = '1';
+        imgEl.src = origSrc;
+        return;
+    }
     const cls = (imgEl.dataset && imgEl.dataset.fallbackClass) || 'orion-default-avatar';
     const wrap = document.createElement('div');
     wrap.className = cls;
@@ -19572,7 +19579,7 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
     }
 
     function resolveSharedVideoMimeAndName(rawName, rawMime, blobType) {
-        const EXT_TO_MIME = {
+        const VIDEO_EXT_TO_MIME = {
             mp4: 'video/mp4',
             m4v: 'video/mp4',
             mov: 'video/quicktime',
@@ -19581,33 +19588,62 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
             avi: 'video/x-msvideo',
             '3gp': 'video/3gpp'
         };
+        const IMAGE_EXT_TO_MIME = {
+            jpg: 'image/jpeg',
+            jpeg: 'image/jpeg',
+            png: 'image/png',
+            webp: 'image/webp',
+            gif: 'image/gif',
+            heic: 'image/heic',
+            heif: 'image/heif',
+            bmp: 'image/bmp'
+        };
         const MIME_TO_EXT = {
             'video/mp4': 'mp4',
             'video/quicktime': 'mov',
             'video/webm': 'webm',
             'video/x-matroska': 'mkv',
             'video/x-msvideo': 'avi',
-            'video/3gpp': '3gp'
+            'video/3gpp': '3gp',
+            'image/jpeg': 'jpg',
+            'image/jpg': 'jpg',
+            'image/png': 'png',
+            'image/webp': 'webp',
+            'image/gif': 'gif',
+            'image/heic': 'heic',
+            'image/heif': 'heif',
+            'image/bmp': 'bmp'
         };
         const rawN = String(rawName || '').trim();
         const extMatch = rawN.match(/\.([a-zA-Z0-9]+)$/);
         const ext = extMatch ? extMatch[1].toLowerCase() : '';
         const candidateMimes = [String(blobType || '').trim().toLowerCase(), String(rawMime || '').trim().toLowerCase()];
-        let resolvedMime = candidateMimes.find((m) => m && m !== 'application/octet-stream' && m !== '*/*') || '';
-        if ((!resolvedMime || !resolvedMime.includes('/')) && EXT_TO_MIME[ext]) {
-            resolvedMime = EXT_TO_MIME[ext];
+        let resolvedMime = candidateMimes.find((m) => m && m !== 'application/octet-stream' && m !== '*/*' && !m.endsWith('/*')) || '';
+        if ((!resolvedMime || !resolvedMime.includes('/')) && VIDEO_EXT_TO_MIME[ext]) {
+            resolvedMime = VIDEO_EXT_TO_MIME[ext];
+        } else if ((!resolvedMime || !resolvedMime.includes('/')) && IMAGE_EXT_TO_MIME[ext]) {
+            resolvedMime = IMAGE_EXT_TO_MIME[ext];
         }
-        if (resolvedMime === 'video/*' || (!resolvedMime && EXT_TO_MIME[ext])) {
-            resolvedMime = EXT_TO_MIME[ext] || 'video/mp4';
+        if (resolvedMime === 'image/jpg') resolvedMime = 'image/jpeg';
+        const wildcardHint = candidateMimes.find((m) => m === 'video/*' || m === 'image/*') || '';
+        if (!resolvedMime && wildcardHint === 'video/*') {
+            resolvedMime = VIDEO_EXT_TO_MIME[ext] || 'video/mp4';
+        } else if (!resolvedMime && wildcardHint === 'image/*') {
+            resolvedMime = IMAGE_EXT_TO_MIME[ext] || 'image/jpeg';
         }
         if (!resolvedMime) resolvedMime = 'application/octet-stream';
-        const isVideo = resolvedMime.startsWith('video/') || Boolean(EXT_TO_MIME[ext]);
+        const isVideo = resolvedMime.startsWith('video/') || Boolean(VIDEO_EXT_TO_MIME[ext]);
+        const isImage = !isVideo && (resolvedMime.startsWith('image/') || Boolean(IMAGE_EXT_TO_MIME[ext]));
         if (isVideo && (!resolvedMime.startsWith('video/') || resolvedMime === 'video/*')) {
-            resolvedMime = EXT_TO_MIME[ext] || 'video/mp4';
+            resolvedMime = VIDEO_EXT_TO_MIME[ext] || 'video/mp4';
+        } else if (isImage && (!resolvedMime.startsWith('image/') || resolvedMime === 'image/*')) {
+            resolvedMime = IMAGE_EXT_TO_MIME[ext] || 'image/jpeg';
         }
-        let safeName = rawN || `shared_${Date.now()}.${MIME_TO_EXT[resolvedMime] || (isVideo ? 'mp4' : 'bin')}`;
+        let safeName = rawN || `shared_${Date.now()}.${MIME_TO_EXT[resolvedMime] || (isVideo ? 'mp4' : (isImage ? 'jpg' : 'bin'))}`;
         if (isVideo && !/\.(mp4|m4v|mov|webm|mkv|avi|3gp)$/i.test(safeName)) {
             safeName = `${safeName}.${MIME_TO_EXT[resolvedMime] || 'mp4'}`;
+        } else if (isImage && !/\.(jpe?g|png|webp|gif|heic|heif|bmp)$/i.test(safeName)) {
+            safeName = `${safeName}.${MIME_TO_EXT[resolvedMime] || 'jpg'}`;
         }
         return { safeName, resolvedMime, isVideo };
     }
@@ -20223,8 +20259,15 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
                     if (!item?.file || Number(item.file.size || 0) <= 0) {
                         throw new Error(`0 bytes or unreadable ${stageNoun}: ${item?.name || 'file'}`);
                     }
+                    if (!item.file.name || !String(item.file.name).trim() || !item.file.type || item.file.type.endsWith('/*')) {
+                        const fixedName = String(item.name || `shared_${Date.now()}.${item.isVideo ? 'mp4' : (item.isImage ? 'jpg' : 'bin')}`).trim();
+                        const fixedType = (item.mimeType && !item.mimeType.endsWith('/*'))
+                            ? item.mimeType
+                            : (item.isVideo ? 'video/mp4' : (item.isImage ? 'image/jpeg' : 'application/octet-stream'));
+                        item.file = new File([item.file], fixedName, { type: fixedType, lastModified: Date.now() });
+                    }
 
-                    activeStage = item.isVideo ? 'upload-video' : 'upload-file';
+                    activeStage = item.isVideo ? 'upload-video' : (item.isImage ? 'upload-photo' : 'upload-file');
                     if (progressText) {
                         progressText.textContent = files.length > 1
                             ? `Uploading ${stageNoun} ${i + 1}/${files.length}...`
@@ -20609,9 +20652,16 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
     function refreshLocalCacheSummary() {
         const el = document.getElementById('local-cache-summary');
         if (!el || !window.Orion?.store?.getStats) return;
-        const st = window.Orion.store.getStats();
-        const previews = Number(st.linkPreviewsCached || 0);
-        el.textContent = `${st.chatsCached} chat${st.chatsCached === 1 ? '' : 's'} · ${st.usersCached} profile${st.usersCached === 1 ? '' : 's'} · ${previews} preview${previews === 1 ? '' : 's'} · ${st.mediaCached} media`;
+        try {
+            const st = window.Orion.store.getStats() || {};
+            const previews = Number(st.linkPreviewsCached || 0);
+            const chats = Number(st.chatsCached || 0);
+            const users = Number(st.usersCached || 0);
+            const media = Number(st.mediaCached || 0);
+            el.textContent = `${chats} chat${chats === 1 ? '' : 's'} · ${users} profile${users === 1 ? '' : 's'} · ${previews} preview${previews === 1 ? '' : 's'} · ${media} media`;
+        } catch (err) {
+            console.warn('[LocalCache] Failed to refresh summary:', err?.message || err);
+        }
     }
     setTimeout(refreshLocalCacheSummary, 1500);
     document.getElementById('btn-clear-local-cache')?.addEventListener('click', async () => {
@@ -21944,6 +21994,24 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
     function dropChatViewFromPool(chatId) {
         if (chatId) chatViewPool.delete(chatId);
     }
+
+    function isBlobUrlInChatViewPool(blobUrl) {
+        if (!blobUrl || typeof blobUrl !== 'string' || chatViewPool.size === 0) return false;
+        let found = false;
+        chatViewPool.forEach((entry) => {
+            if (found || !entry?.frag || typeof entry.frag.querySelectorAll !== 'function') return;
+            const mediaEls = entry.frag.querySelectorAll('img, video');
+            for (let i = 0; i < mediaEls.length; i++) {
+                const el = mediaEls[i];
+                if (el && (el.getAttribute('src') === blobUrl || el.getAttribute('poster') === blobUrl)) {
+                    found = true;
+                    break;
+                }
+            }
+        });
+        return found;
+    }
+    window.Orion.isBlobUrlInChatViewPool = isBlobUrlInChatViewPool;
 
     // Performance Mode Segmented Toggle (Settings -> App & System)
     function syncPerfModeUi() {

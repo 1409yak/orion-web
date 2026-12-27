@@ -227,12 +227,31 @@
         return getMeta('lastOpenedRoute');
     }
 
+    function stripBlobUrl(val) {
+        if (typeof val !== 'string') return '';
+        const s = val.trim();
+        return /^blob:/i.test(s) ? '' : s;
+    }
+
+    function sanitizeMessageForStorage(msg) {
+        if (!msg || typeof msg !== 'object') return msg;
+        const copy = Object.assign({}, msg);
+        const urlFields = ['imageUrl', 'videoUrl', 'audioUrl', 'fileUrl', 'mediaUrl', 'posterUrl', 'senderAvatar', 'senderPic', 'avatar', 'stickerUrl', 'gifUrl', 'url'];
+        for (let i = 0; i < urlFields.length; i++) {
+            const k = urlFields[i];
+            if (typeof copy[k] === 'string' && /^blob:/i.test(copy[k].trim())) {
+                delete copy[k];
+            }
+        }
+        return copy;
+    }
+
     function setUser(userId, profile) {
         if (!_activeUid || !userId || !profile) return;
         const cleanProfile = {
             uid: String(userId),
             displayName: String(profile.displayName || profile.username || profile.name || ''),
-            avatar: String(profile.profilePic || profile.avatar || ''),
+            avatar: stripBlobUrl(profile.profilePic || profile.avatar || ''),
             status: String(profile.status || ''),
             type: String(profile.type || ''),
             role: String(profile.role || ''),
@@ -245,7 +264,11 @@
 
     function getUser(userId) {
         if (!_activeUid || !userId) return null;
-        return _memUsers.get(scopedKey(_activeUid, userId)) || null;
+        const u = _memUsers.get(scopedKey(_activeUid, userId)) || null;
+        if (u && typeof u.avatar === 'string' && /^blob:/i.test(u.avatar.trim())) {
+            u.avatar = '';
+        }
+        return u;
     }
 
     function evictOldChatsIfNeeded(uid) {
@@ -269,7 +292,7 @@
         const maxMsgs = getMaxMessagesPerChat();
         const sorted = rawMessages
             .filter((m) => m && (m.id || m._key))
-            .map((m) => Object.assign({}, m))
+            .map((m) => sanitizeMessageForStorage(m))
             .sort((a, b) => Number(a.timestamp || 0) - Number(b.timestamp || 0))
             .slice(-maxMsgs);
         const id = scopedKey(_activeUid, chatKey);
@@ -282,7 +305,7 @@
     function getMessages(chatKey) {
         if (!_activeUid || !chatKey) return [];
         const hit = _memMessages.get(scopedKey(_activeUid, chatKey));
-        return hit && Array.isArray(hit.items) ? hit.items : [];
+        return hit && Array.isArray(hit.items) ? hit.items.map((m) => sanitizeMessageForStorage(m)) : [];
     }
 
     function warmChatSync(chatKey) {

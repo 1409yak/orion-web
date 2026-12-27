@@ -216,13 +216,36 @@
         }
     }
 
+    function isBlobUrlAttachedToLiveMedia(blobUrl) {
+        if (!blobUrl || typeof document === 'undefined') return false;
+        try {
+            var vids = document.querySelectorAll('video');
+            for (var i = 0; i < vids.length; i++) {
+                var v = vids[i];
+                if (v && (v.currentSrc === blobUrl || v.src === blobUrl || v.poster === blobUrl)) return true;
+            }
+            var imgs = document.querySelectorAll('img');
+            for (var j = 0; j < imgs.length; j++) {
+                var im = imgs[j];
+                if (im && (im.currentSrc === blobUrl || im.src === blobUrl)) return true;
+            }
+            if (window.Orion && typeof window.Orion.isBlobUrlInChatViewPool === 'function') {
+                if (window.Orion.isBlobUrlInChatViewPool(blobUrl)) return true;
+            }
+        } catch (_) {}
+        return false;
+    }
+
     function evictRamBucket(map, getMaxFn) {
         var maxItems = getMaxFn();
-        while (map.size > maxItems) {
+        var tried = 0;
+        var maxTries = map.size + 1;
+        while (map.size > maxItems && tried < maxTries) {
+            tried++;
             var oldestKey = null;
             var oldestTime = Infinity;
             map.forEach(function (entry, key) {
-                if (entry.lastUsed < oldestTime) {
+                if (entry.lastUsed < oldestTime && !isBlobUrlAttachedToLiveMedia(entry.blobUrl)) {
                     oldestTime = entry.lastUsed;
                     oldestKey = key;
                 }
@@ -685,22 +708,36 @@
     }
 
     function getStats() {
-        var videoDisk = getDiskIndex(VIDEO_INDEX_KEY);
-        var imgDisk = getDiskIndex(IMG_INDEX_KEY);
-        var posterDisk = getDiskIndex(POSTER_INDEX_KEY);
-        var totalDiskBytes = videoDisk.reduce(function (acc, item) {
-            return acc + Number((item && item.size) || 0);
-        }, 0);
-        return {
-            memoryCount: videoMemory.size,
-            memoryBytes: videoMemoryBytes,
-            diskCount: videoDisk.length,
-            diskBytes: totalDiskBytes,
-            imageDiskCount: imgDisk.length,
-            posterDiskCount: posterDisk.length,
-            pickerDiskCount: readIndex(PICKER_INDEX_KEY).length,
-            pickerMemoryCount: pickerMemory.size
-        };
+        try {
+            var videoDisk = getDiskIndex(VIDEO_INDEX_KEY);
+            var imgDisk = getDiskIndex(IMG_INDEX_KEY);
+            var posterDisk = getDiskIndex(POSTER_INDEX_KEY);
+            var pickerDisk = getDiskIndex(PICKER_INDEX_KEY);
+            var totalDiskBytes = videoDisk.reduce(function (acc, item) {
+                return acc + Number((item && item.size) || 0);
+            }, 0);
+            return {
+                memoryCount: videoMemory.size,
+                memoryBytes: videoMemoryBytes,
+                diskCount: videoDisk.length,
+                diskBytes: totalDiskBytes,
+                imageDiskCount: imgDisk.length,
+                posterDiskCount: posterDisk.length,
+                pickerDiskCount: pickerDisk.length,
+                pickerMemoryCount: pickerMemory.size
+            };
+        } catch (_) {
+            return {
+                memoryCount: 0,
+                memoryBytes: 0,
+                diskCount: 0,
+                diskBytes: 0,
+                imageDiskCount: 0,
+                posterDiskCount: 0,
+                pickerDiskCount: 0,
+                pickerMemoryCount: 0
+            };
+        }
     }
 
     function getPickerSync(url) {
@@ -730,9 +767,10 @@
                     return netResp.blob().then(function (blob) {
                         cache.put(url, clone).then(function () {
                             try {
-                                var idx = readIndex(PICKER_INDEX_KEY).filter(function (e) { return e && e.url !== url; });
+                                var idx = getDiskIndex(PICKER_INDEX_KEY).filter(function (e) { return e && e.url !== url; });
                                 idx.push({ url: url, size: blob.size || 0, at: Date.now() });
-                                writeIndex(PICKER_INDEX_KEY, idx.slice(-400));
+                                _diskIndices[PICKER_INDEX_KEY] = idx.slice(-400);
+                                scheduleDiskIndexWrite(PICKER_INDEX_KEY);
                             } catch (_) {}
                         }).catch(function () {});
                         var bUrl = URL.createObjectURL(blob);
@@ -768,6 +806,7 @@
             try { URL.revokeObjectURL(bUrl); } catch (_) {}
         });
         pickerMemory.clear();
+        _diskIndices[PICKER_INDEX_KEY] = [];
         try { localStorage.removeItem(PICKER_INDEX_KEY); } catch (_) {}
         if (!hasCacheApi) return Promise.resolve(true);
         return window.caches.delete(PICKER_CACHE_NAME).catch(function () { return false; });
