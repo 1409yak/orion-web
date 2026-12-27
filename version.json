@@ -1,9 +1,9 @@
 {
-  "version": "2.0.134",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.134/bundle.zip",
-  "checksum": "ee23eb02e018da1ef91e2c118f1d4ae40b45e8bc0d5661305e3b80fed3175ec9",
+  "version": "2.0.135",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.135/bundle.zip",
+  "checksum": "b4aaf0176655482ad586e8901d26762923e95f50645c6aa3e969d5eb1ca5f65f",
   "postToUpdates": false,
-  "notes": "Orion Chat v2.0.134 (OTA): Redesigned Settings modal into a larger 940x720 desktop layout with thin scrollbars and sticky header/top-right close button (removing clunky bottom Close bar), reorganized into 6 icon-labeled categories (Account, Appearance, Privacy & Safety, Notifications & Speech, Performance & Storage, About & Updates), moved Blocked Users into Privacy & Safety, eliminated duplicate section/card headings, replaced nested boxes with hairline-separated setting rows, and refined mobile full-screen scrollable tab pills.",
+  "notes": "Orion Chat v2.0.135 (OTA): Hardened auto-scroll via getChatScrollEl(), overflow-anchor: none, and sync+rAF+60ms snaps; redesigned Channel & DM Details modal with dimmed click-outside backdrop, top-right X button, SVG quick-action pills, DM avatar/group icon header, compact auto height, thin scrollbars, and proper Escape/Android Back priority; unified mini-profile popover directly into the single #user-view-modal (z-index: 1400 > 1250) with Block/Unblock; and added shared window.Orion.ui.renderAvatarHtml() / applyAvatarFallback() replacing blank purple circles.",
   "apkVersion": "2.0.125",
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.125/Orion-v2.0.125.apk",
   "androidApk": {
