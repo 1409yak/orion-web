@@ -19822,10 +19822,17 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
     }
 
     function resolveDmOtherUid(chatId, chat, myUid) {
+        const myUidStr = String(myUid || '');
+        const explicit = chat?.otherUid || chat?.peerUid || chat?.peerId || chat?.recipientUid || chat?.partnerUid;
+        if (explicit && String(explicit) !== myUidStr) return String(explicit);
+
         const candidates = [];
-        if (typeof chatId === 'string' && chatId.includes('_') && !chatId.startsWith('saved_')) {
-            const parts = chatId.split('_').filter(Boolean);
-            if (parts.length === 2) candidates.push(...parts);
+        if (typeof chatId === 'string' && !chatId.startsWith('saved_')) {
+            const normalized = chatId.startsWith('dm_') ? chatId.slice(3) : chatId;
+            if (normalized.includes('_')) {
+                const parts = normalized.split('_').filter(Boolean);
+                if (parts.length === 2) candidates.push(...parts);
+            }
         }
         if (Array.isArray(chat?.participants)) {
             candidates.push(...chat.participants);
@@ -19835,27 +19842,29 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
         if (chat?.members && typeof chat.members === 'object' && !Array.isArray(chat.members)) {
             candidates.push(...Object.keys(chat.members));
         }
-        const otherUid = candidates.find((uid) => uid && String(uid) !== String(myUid));
+        const otherUid = candidates.find((uid) => uid && String(uid) !== myUidStr);
         return otherUid ? String(otherUid) : '';
     }
 
     function lookupLiveUserProfile(uid) {
-        if (!uid) return { name: '', photo: '' };
+        if (!uid) return { name: '', handle: '', photo: '' };
         const dirEntry = window.orionUsersDirectoryCache?.get?.(uid);
         const stored = window.Orion?.store?.getUser?.(uid);
         const profile = dirEntry || stored || null;
         let name = '';
+        let handle = '';
         let photo = '';
         if (profile && (profile.displayName || profile.username || profile.name)) {
             name = getDisplayName(profile);
         }
+        handle = String(dirEntry?.handle || dirEntry?.username || stored?.username || '').trim();
         const rawPic = dirEntry?.profilePic || dirEntry?.photoURL || dirEntry?.avatar || stored?.avatar || stored?.profilePic || stored?.photoURL || '';
         if (rawPic && typeof window.toDisplayableDriveImageUrl === 'function') {
             photo = window.toDisplayableDriveImageUrl(rawPic);
         } else {
             photo = rawPic || '';
         }
-        return { name, photo };
+        return { name, handle, photo };
     }
 
     function scheduleShareListRefresh() {
@@ -19904,7 +19913,9 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
         const myUid = auth?.currentUser?.uid || window.Orion?.store?.getActiveUser?.() || '';
         if (!myUid) return { saved: null, recent: [], otherContacts: [] };
 
-        const savedChatId = getSavedMessagesChatId(myUid);
+        const savedChatId = (typeof SAVED_MESSAGES_CHAT_ID !== 'undefined' && SAVED_MESSAGES_CHAT_ID)
+            ? SAVED_MESSAGES_CHAT_ID
+            : (window.SAVED_MESSAGES_CHAT_ID || 'saved_messages');
         const canonicalMap = new Map();
         const usedDmPartnerUids = new Set();
 
@@ -19943,103 +19954,108 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
         });
 
         for (const [chatId, chat] of allChatsStore.entries()) {
-            if (!chatId || !chat) continue;
-            if (!canShareToChat(chatId, chat, myUid)) continue;
+            try {
+                if (!chatId || !chat) continue;
+                if (!canShareToChat(chatId, chat, myUid)) continue;
 
-            const sidebarEl = document.getElementById(`link-${chatId}`);
-            const timestamp = getChatRecencyTimestamp(chat, sidebarEl);
-            const isSaved = isSavedMessagesChatId(chatId);
-            const isGroupOrChannel = Boolean(chat.isGroup || chat.isChannel || chat.type === 'channel' || chat.groupId);
+                const sidebarEl = document.getElementById(`link-${chatId}`);
+                const timestamp = getChatRecencyTimestamp(chat, sidebarEl);
+                const isSaved = isSavedMessagesChatId(chatId);
+                const isGroupOrChannel = Boolean(chat.isGroup || chat.isChannel || chat.type === 'channel' || chat.groupId);
 
-            if (isSaved) {
-                upsertCanonical('saved', {
-                    canonicalKey: 'saved',
-                    chatId: savedChatId,
-                    title: 'Saved Messages',
-                    subtitle: 'Personal notes & media',
-                    photo: '',
+                if (isSaved) {
+                    upsertCanonical('saved', {
+                        canonicalKey: 'saved',
+                        chatId: savedChatId,
+                        title: 'Saved Messages',
+                        subtitle: 'Personal notes & media',
+                        photo: '',
+                        isGroup: false,
+                        isGroupSubChannel: false,
+                        isSaved: true,
+                        timestamp
+                    });
+                    continue;
+                }
+
+                if (isGroupOrChannel) {
+                    const isGroupSubChannel = Boolean(chat.groupId && chat.groupId !== chatId && !chat.isChannel);
+                    const groupKey = isGroupSubChannel ? chatId : (chat.groupId || chatId);
+                    let title = chat.title || chat.name || sidebarEl?.dataset?.chatTitle || 'Group Channel';
+                    let subtitle = chat.isChannel ? 'Channel' : 'Group';
+                    if (!isGroupSubChannel) {
+                        const count = getMemberCount(chat);
+                        if (count > 0) subtitle = `${chat.isChannel ? 'Channel' : 'Group'} · ${count} member${count === 1 ? '' : 's'}`;
+                    } else {
+                        const parentGroup = allChatsStore.get(chat.groupId);
+                        const groupName = chat.groupTitle || chat.groupName || parentGroup?.title || parentGroup?.name || 'Group';
+                        title = title.startsWith('#') ? title : `# ${title}`;
+                        subtitle = groupName;
+                    }
+                    const rawPhoto = chat.profilePic || chat.photoUrl || chat.photo || chat.avatar || groupProfilePics?.get?.(chatId) || (chat.groupId ? groupProfilePics?.get?.(chat.groupId) : '') || '';
+                    const photo = rawPhoto && typeof window.toDisplayableDriveImageUrl === 'function'
+                        ? window.toDisplayableDriveImageUrl(rawPhoto)
+                        : rawPhoto;
+
+                    upsertCanonical(`group:${groupKey}`, {
+                        canonicalKey: `group:${groupKey}`,
+                        chatId,
+                        title,
+                        subtitle,
+                        photo,
+                        isGroup: true,
+                        isGroupSubChannel,
+                        isSaved: false,
+                        timestamp
+                    });
+                    continue;
+                }
+
+                // Direct Message: STRICTLY resolve the OTHER participant's UID (never lastMessage.senderName / chat.title / participants[0])
+                const otherUid = resolveDmOtherUid(chatId, chat, myUid);
+                if (!otherUid || otherUid === myUid) {
+                    // Self-DM maps strictly to Saved Messages (never print own name as DM row)
+                    upsertCanonical('saved', {
+                        canonicalKey: 'saved',
+                        chatId: savedChatId,
+                        title: 'Saved Messages',
+                        subtitle: 'Personal notes & media',
+                        photo: '',
+                        isGroup: false,
+                        isGroupSubChannel: false,
+                        isSaved: true,
+                        timestamp
+                    });
+                    continue;
+                }
+
+                usedDmPartnerUids.add(otherUid);
+                const live = lookupLiveUserProfile(otherUid);
+                const sidebarImg = sidebarEl?.querySelector?.('img')?.getAttribute?.('src') || '';
+                const sidebarTitle = (sidebarEl?.dataset?.dmPartnerUid === otherUid ? sidebarEl?.dataset?.chatTitle : '') || '';
+                const title = live.name || sidebarTitle || 'User';
+                const photo = live.photo || sidebarImg || '';
+
+                if (!live.name || !live.photo) {
+                    hydrateShareUserProfileAsync(otherUid);
+                }
+
+                upsertCanonical(`dm:${otherUid}`, {
+                    canonicalKey: `dm:${otherUid}`,
+                    chatId,
+                    otherUid,
+                    title,
+                    handle: live.handle || '',
+                    subtitle: 'Direct Message',
+                    photo,
                     isGroup: false,
                     isGroupSubChannel: false,
-                    isSaved: true,
-                    timestamp
-                });
-                continue;
-            }
-
-            if (isGroupOrChannel) {
-                const isGroupSubChannel = Boolean(chat.groupId && chat.groupId !== chatId && !chat.isChannel);
-                const groupKey = isGroupSubChannel ? chatId : (chat.groupId || chatId);
-                let title = chat.title || chat.name || sidebarEl?.dataset?.chatTitle || 'Group Channel';
-                let subtitle = chat.isChannel ? 'Channel' : 'Group';
-                if (!isGroupSubChannel) {
-                    const count = getMemberCount(chat);
-                    if (count > 0) subtitle = `${chat.isChannel ? 'Channel' : 'Group'} · ${count} member${count === 1 ? '' : 's'}`;
-                } else {
-                    const parentGroup = allChatsStore.get(chat.groupId);
-                    const groupName = chat.groupTitle || chat.groupName || parentGroup?.title || parentGroup?.name || 'Group';
-                    title = title.startsWith('#') ? title : `# ${title}`;
-                    subtitle = groupName;
-                }
-                const rawPhoto = chat.profilePic || chat.photoUrl || chat.photo || chat.avatar || groupProfilePics?.get?.(chatId) || (chat.groupId ? groupProfilePics?.get?.(chat.groupId) : '') || '';
-                const photo = rawPhoto && typeof window.toDisplayableDriveImageUrl === 'function'
-                    ? window.toDisplayableDriveImageUrl(rawPhoto)
-                    : rawPhoto;
-
-                upsertCanonical(`group:${groupKey}`, {
-                    canonicalKey: `group:${groupKey}`,
-                    chatId,
-                    title,
-                    subtitle,
-                    photo,
-                    isGroup: true,
-                    isGroupSubChannel,
                     isSaved: false,
                     timestamp
                 });
-                continue;
+            } catch (entryErr) {
+                console.warn('[Orion Share] Skipped malformed chat entry:', chatId, entryErr);
             }
-
-            // Direct Message: STRICTLY resolve the OTHER participant's UID (never lastMessage.senderName / chat.title / participants[0])
-            const otherUid = resolveDmOtherUid(chatId, chat, myUid);
-            if (!otherUid || otherUid === myUid) {
-                // Self-DM maps strictly to Saved Messages (never print own name as DM row)
-                upsertCanonical('saved', {
-                    canonicalKey: 'saved',
-                    chatId: savedChatId,
-                    title: 'Saved Messages',
-                    subtitle: 'Personal notes & media',
-                    photo: '',
-                    isGroup: false,
-                    isGroupSubChannel: false,
-                    isSaved: true,
-                    timestamp
-                });
-                continue;
-            }
-
-            usedDmPartnerUids.add(otherUid);
-            const live = lookupLiveUserProfile(otherUid);
-            const sidebarImg = sidebarEl?.querySelector?.('img')?.getAttribute?.('src') || '';
-            const sidebarTitle = (sidebarEl?.dataset?.dmPartnerUid === otherUid ? sidebarEl?.dataset?.chatTitle : '') || '';
-            const title = live.name || sidebarTitle || 'User';
-            const photo = live.photo || sidebarImg || '';
-
-            if (!live.name || !live.photo) {
-                hydrateShareUserProfileAsync(otherUid);
-            }
-
-            upsertCanonical(`dm:${otherUid}`, {
-                canonicalKey: `dm:${otherUid}`,
-                chatId,
-                otherUid,
-                title,
-                subtitle: 'Direct Message',
-                photo,
-                isGroup: false,
-                isGroupSubChannel: false,
-                isSaved: false,
-                timestamp
-            });
         }
 
         const saved = canonicalMap.get('saved') || null;
@@ -20067,6 +20083,7 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
                 chatId: canonicalDmId,
                 otherUid: uidStr,
                 title: name,
+                handle: live.handle || profileObj?.handle || profileObj?.username || '',
                 subtitle: 'Direct Message',
                 photo,
                 isGroup: false,
@@ -20328,8 +20345,24 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
         }
 
         const q = String(filterText || '').trim().toLowerCase();
-        const { saved, recent, otherContacts } = collectShareDestinations();
-        const match = (item) => item && (!q || item.title.toLowerCase().includes(q) || item.subtitle.toLowerCase().includes(q));
+        let saved = null;
+        let recent = [];
+        let otherContacts = [];
+        try {
+            const res = collectShareDestinations();
+            saved = res.saved;
+            recent = res.recent || [];
+            otherContacts = res.otherContacts || [];
+        } catch (err) {
+            console.warn('[Orion Share] Failed building recipient list:', err);
+            showShareErrorBanner('recipients', err?.message || String(err));
+            listEl.innerHTML = `<div class="orion-share-empty">Could not load chats: ${escapeHTML(err?.message || String(err))}</div>`;
+            return;
+        }
+        const match = (item) => item && (!q
+            || String(item.title || '').toLowerCase().includes(q)
+            || String(item.subtitle || '').toLowerCase().includes(q)
+            || String(item.handle || '').toLowerCase().includes(q));
 
         const showSaved = match(saved);
         const fRecent = recent.filter(match);

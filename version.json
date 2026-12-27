@@ -1,9 +1,9 @@
 {
-  "version": "2.0.142",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.142/bundle.zip",
-  "checksum": "e8ecaa4c855bf49d66c2e0a8db088843f51ff54f109846380d25a08cc673939f",
+  "version": "2.0.143",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.143/bundle.zip",
+  "checksum": "58568911e526221fea0aefd9bb99f73b911d8474255cc34c124442dd3de9ac08",
   "postToUpdates": false,
-  "notes": "Orion Chat v2.0.142 (Silent OTA): Wired Share-to-Orion recipients to the exact DMs-panel recent-interaction source sorted by latest timestamp descending, fixed DM labeling to always resolve the other participant's live profile + custom avatar (eliminating repeated self-name rows and surfacing missing accounts), enforced canonical deduplication (saved/dm:<otherUid>/group:<groupKey>), added Other Contacts + cold-start live re-render, and fixed the clipped video preview fallback icon.",
+  "notes": "Orion Chat v2.0.143 (Silent OTA): Fixed ReferenceError: getSavedMessagesChatId is not defined in app.js (replaced with imported SAVED_MESSAGES_CHAT_ID), expanded DM peer UID parsing for dm_-prefixed and explicit peer fields, added handle/username filtering in Share search, and wrapped recipient building and rendering in try/catch with inline red error reporting.",
   "apkVersion": "2.0.125",
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.125/Orion-v2.0.125.apk",
   "androidApk": {
