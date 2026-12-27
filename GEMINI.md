@@ -38,6 +38,7 @@ Whenever asked to "deploy", "release", or "publish an update", execute all three
 - **Group Editing & Co-Admin:** Only Owner, global Admin, and `coAdmin: true` roles may edit group info or access Management (UI + RTDB rules).
 - **Permanent Quotes:** Store quotes as standalone `quoteHallOfFame` snapshots independent of 5-day auto-delete message sweeps.
 - **Display Name Source of Truth:** Always resolve display names from live RTDB `users/{uid}` (synced into `local-store.js` and Auth `updateProfile`) — never read raw `currentUser.displayName` directly when stamping `senderName` or rendering the Share menu.
+- **Share Sheet Recipients:** Always resolve DM recipients by the *other* participant's UID (`uid !== currentUser.uid`) using live user profiles + shared avatars, deduplicate by canonical `dm:<otherUid>` / `group:<groupId>` / `saved`, and sort by latest interaction timestamp matching the DMs sidebar.
 
 <!-- agy-fast:swarm-cli:start -->
 ## agy-fast Worker CLI (only when `mcp_agy-fast_fast_*` tools are absent)

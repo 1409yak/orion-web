@@ -7014,6 +7014,7 @@ function initApp(myUid) {
                         }
                         const existing = allChatsStore.get(chatId) || {};
                         allChatsStore.set(chatId, { ...existing, id: chatId, ...data });
+                        window.refreshOrionShareListIfOpen?.();
                         renderChatLink(chatId, data, myUid)
                             .catch(console.error)
                             .finally(() => markInitialChatHydrated(chatId));
@@ -7592,6 +7593,10 @@ async function renderChatLink(chatId, data, myUid) {
         if (partnerId) {
             const partnerSnap = await get(ref(db, `users/${partnerId}`));
             const pData = partnerSnap.val();
+            if (pData) {
+                window.cacheOrionUserProfile?.(partnerId, pData);
+                window.refreshOrionShareListIfOpen?.();
+            }
             displayTitle = getDisplayName(pData);
             chatPic = window.toDisplayableDriveImageUrl(pData?.profilePic);
         }
@@ -19493,6 +19498,12 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
     const shareState = {
         pendingPayload: null,
         selectedChatIds: new Set(),
+        destLabelMap: new Map(),
+        hydratedPartnerUids: new Set(),
+        directorySynced: false,
+        refreshTimer: null,
+        lastDedupSig: '',
+        lastDedupAt: 0,
         isSending: false,
         modalEl: null,
         waitTimer: null,
@@ -19505,7 +19516,8 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
         check: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
         link: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>`,
         file: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`,
-        audio: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`
+        audio: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>`,
+        play: `<svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11.04-6.86a1 1 0 0 0 0-1.72L9.5 4.28A1 1 0 0 0 8 5.14z"/></svg>`
     };
 
     function extractFirstUrl(text) {
@@ -19797,60 +19809,291 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
         return 0;
     }
 
-    function collectShareDestinations() {
-        const myUid = auth?.currentUser?.uid;
-        if (!myUid) return { saved: null, recent: [], groups: [], dms: [] };
+    function getChatRecencyTimestamp(chat, sidebarEl) {
+        const rawTs = Number(
+            chat?.lastMessageTime ||
+            chat?.lastTimestamp ||
+            chat?.timestamp ||
+            chat?.updatedAt ||
+            sidebarEl?.dataset?.timestamp ||
+            0
+        );
+        return Number.isFinite(rawTs) ? rawTs : 0;
+    }
 
-        let saved = null;
-        const all = [];
-        const seen = new Set();
+    function resolveDmOtherUid(chatId, chat, myUid) {
+        const candidates = [];
+        if (typeof chatId === 'string' && chatId.includes('_') && !chatId.startsWith('saved_')) {
+            const parts = chatId.split('_').filter(Boolean);
+            if (parts.length === 2) candidates.push(...parts);
+        }
+        if (Array.isArray(chat?.participants)) {
+            candidates.push(...chat.participants);
+        } else if (chat?.participants && typeof chat.participants === 'object') {
+            candidates.push(...Object.keys(chat.participants));
+        }
+        if (chat?.members && typeof chat.members === 'object' && !Array.isArray(chat.members)) {
+            candidates.push(...Object.keys(chat.members));
+        }
+        const otherUid = candidates.find((uid) => uid && String(uid) !== String(myUid));
+        return otherUid ? String(otherUid) : '';
+    }
+
+    function lookupLiveUserProfile(uid) {
+        if (!uid) return { name: '', photo: '' };
+        const dirEntry = window.orionUsersDirectoryCache?.get?.(uid);
+        const stored = window.Orion?.store?.getUser?.(uid);
+        const profile = dirEntry || stored || null;
+        let name = '';
+        let photo = '';
+        if (profile && (profile.displayName || profile.username || profile.name)) {
+            name = getDisplayName(profile);
+        }
+        const rawPic = dirEntry?.profilePic || dirEntry?.photoURL || dirEntry?.avatar || stored?.avatar || stored?.profilePic || stored?.photoURL || '';
+        if (rawPic && typeof window.toDisplayableDriveImageUrl === 'function') {
+            photo = window.toDisplayableDriveImageUrl(rawPic);
+        } else {
+            photo = rawPic || '';
+        }
+        return { name, photo };
+    }
+
+    function scheduleShareListRefresh() {
+        if (!shareState.modalEl?.classList?.contains('is-open')) return;
+        if (shareState.isSending) return;
+        if (shareState.refreshTimer) return;
+        shareState.refreshTimer = setTimeout(() => {
+            shareState.refreshTimer = null;
+            if (!shareState.modalEl?.classList?.contains('is-open') || shareState.isSending) return;
+            renderShareDestinationList(shareState.filterText);
+            renderSelectedChipsAndButton();
+        }, 120);
+    }
+    window.refreshOrionShareListIfOpen = scheduleShareListRefresh;
+
+    function hydrateShareUserProfileAsync(uid) {
+        if (!uid || shareState.hydratedPartnerUids.has(uid)) return;
+        shareState.hydratedPartnerUids.add(uid);
+        get(ref(db, `users/${uid}`)).then((snap) => {
+            const pData = snap.val();
+            if (!pData) return;
+            window.cacheOrionUserProfile?.(uid, pData);
+            scheduleShareListRefresh();
+        }).catch(() => {
+            shareState.hydratedPartnerUids.delete(uid);
+        });
+    }
+
+    function hydrateShareDirectoryAsync(myUid) {
+        if (shareState.directorySynced || !myUid) return;
+        shareState.directorySynced = true;
+        get(ref(db, 'users')).then((snap) => {
+            const allUsers = snap.val();
+            if (!allUsers || typeof allUsers !== 'object') return;
+            Object.entries(allUsers).forEach(([uid, uData]) => {
+                if (!uid || !uData || typeof uData !== 'object') return;
+                window.cacheOrionUserProfile?.(uid, uData);
+            });
+            scheduleShareListRefresh();
+        }).catch(() => {
+            shareState.directorySynced = false;
+        });
+    }
+
+    function collectShareDestinations() {
+        const myUid = auth?.currentUser?.uid || window.Orion?.store?.getActiveUser?.() || '';
+        if (!myUid) return { saved: null, recent: [], otherContacts: [] };
+
+        const savedChatId = getSavedMessagesChatId(myUid);
+        const canonicalMap = new Map();
+        const usedDmPartnerUids = new Set();
+
+        const upsertCanonical = (canonicalKey, candidate) => {
+            if (!canonicalKey || !candidate) return;
+            const prev = canonicalMap.get(canonicalKey);
+            if (!prev) {
+                canonicalMap.set(canonicalKey, candidate);
+                return;
+            }
+            const nextTs = Math.max(Number(prev.timestamp || 0), Number(candidate.timestamp || 0));
+            const keepPrevTitle = prev.title && prev.title !== 'Direct Message' && prev.title !== 'User' && prev.title !== 'Group Channel';
+            const useCandTitle = candidate.title && candidate.title !== 'Direct Message' && candidate.title !== 'User' && candidate.title !== 'Group Channel';
+            canonicalMap.set(canonicalKey, {
+                ...(candidate.timestamp >= prev.timestamp ? candidate : prev),
+                title: (useCandTitle ? candidate.title : (keepPrevTitle ? prev.title : (candidate.title || prev.title))),
+                photo: candidate.photo || prev.photo || '',
+                subtitle: (candidate.subtitle && candidate.subtitle !== 'Direct Message' ? candidate.subtitle : (prev.subtitle || candidate.subtitle)),
+                timestamp: nextTs
+            });
+        };
+
+        // Ensure Saved Messages is ALWAYS present once at the top
+        const savedChatObj = allChatsStore.get(savedChatId) || {};
+        const savedSidebarEl = document.getElementById(`link-${savedChatId}`);
+        upsertCanonical('saved', {
+            canonicalKey: 'saved',
+            chatId: savedChatId,
+            title: 'Saved Messages',
+            subtitle: 'Personal notes & media',
+            photo: '',
+            isGroup: false,
+            isGroupSubChannel: false,
+            isSaved: true,
+            timestamp: getChatRecencyTimestamp(savedChatObj, savedSidebarEl)
+        });
 
         for (const [chatId, chat] of allChatsStore.entries()) {
-            if (!chatId || seen.has(chatId) || !chat) continue;
-            seen.add(chatId);
+            if (!chatId || !chat) continue;
             if (!canShareToChat(chatId, chat, myUid)) continue;
 
+            const sidebarEl = document.getElementById(`link-${chatId}`);
+            const timestamp = getChatRecencyTimestamp(chat, sidebarEl);
             const isSaved = isSavedMessagesChatId(chatId);
-            const isGroupOrChannel = Boolean(chat.isGroup || chat.isChannel || chat.groupId);
-            const isGroupSubChannel = Boolean(chat.groupId && chat.groupId !== chatId && !chat.isChannel);
-            let title = chat.title || chat.name || chat.displayName || '';
+            const isGroupOrChannel = Boolean(chat.isGroup || chat.isChannel || chat.type === 'channel' || chat.groupId);
+
             if (isSaved) {
-                title = title || 'Saved Messages';
-            } else if (!title) {
-                title = isGroupOrChannel ? 'Group Channel' : 'Direct Message';
+                upsertCanonical('saved', {
+                    canonicalKey: 'saved',
+                    chatId: savedChatId,
+                    title: 'Saved Messages',
+                    subtitle: 'Personal notes & media',
+                    photo: '',
+                    isGroup: false,
+                    isGroupSubChannel: false,
+                    isSaved: true,
+                    timestamp
+                });
+                continue;
             }
-            let subtitle = isSaved ? 'Personal notes & media' : (isGroupOrChannel ? (chat.isChannel ? 'Channel' : 'Group') : 'Direct Message');
-            if (isGroupOrChannel && !isGroupSubChannel && !isSaved) {
-                const count = getMemberCount(chat);
-                if (count > 0) subtitle = `${chat.isChannel ? 'Channel' : 'Group'} · ${count} member${count === 1 ? '' : 's'}`;
+
+            if (isGroupOrChannel) {
+                const isGroupSubChannel = Boolean(chat.groupId && chat.groupId !== chatId && !chat.isChannel);
+                const groupKey = isGroupSubChannel ? chatId : (chat.groupId || chatId);
+                let title = chat.title || chat.name || sidebarEl?.dataset?.chatTitle || 'Group Channel';
+                let subtitle = chat.isChannel ? 'Channel' : 'Group';
+                if (!isGroupSubChannel) {
+                    const count = getMemberCount(chat);
+                    if (count > 0) subtitle = `${chat.isChannel ? 'Channel' : 'Group'} · ${count} member${count === 1 ? '' : 's'}`;
+                } else {
+                    const parentGroup = allChatsStore.get(chat.groupId);
+                    const groupName = chat.groupTitle || chat.groupName || parentGroup?.title || parentGroup?.name || 'Group';
+                    title = title.startsWith('#') ? title : `# ${title}`;
+                    subtitle = groupName;
+                }
+                const rawPhoto = chat.profilePic || chat.photoUrl || chat.photo || chat.avatar || groupProfilePics?.get?.(chatId) || (chat.groupId ? groupProfilePics?.get?.(chat.groupId) : '') || '';
+                const photo = rawPhoto && typeof window.toDisplayableDriveImageUrl === 'function'
+                    ? window.toDisplayableDriveImageUrl(rawPhoto)
+                    : rawPhoto;
+
+                upsertCanonical(`group:${groupKey}`, {
+                    canonicalKey: `group:${groupKey}`,
+                    chatId,
+                    title,
+                    subtitle,
+                    photo,
+                    isGroup: true,
+                    isGroupSubChannel,
+                    isSaved: false,
+                    timestamp
+                });
+                continue;
             }
-            if (isGroupSubChannel) {
-                const parentGroup = allChatsStore.get(chat.groupId);
-                const groupName = chat.groupTitle || chat.groupName || parentGroup?.title || parentGroup?.name || 'Group';
-                title = title.startsWith('#') ? title : `# ${title}`;
-                subtitle = groupName;
+
+            // Direct Message: STRICTLY resolve the OTHER participant's UID (never lastMessage.senderName / chat.title / participants[0])
+            const otherUid = resolveDmOtherUid(chatId, chat, myUid);
+            if (!otherUid || otherUid === myUid) {
+                // Self-DM maps strictly to Saved Messages (never print own name as DM row)
+                upsertCanonical('saved', {
+                    canonicalKey: 'saved',
+                    chatId: savedChatId,
+                    title: 'Saved Messages',
+                    subtitle: 'Personal notes & media',
+                    photo: '',
+                    isGroup: false,
+                    isGroupSubChannel: false,
+                    isSaved: true,
+                    timestamp
+                });
+                continue;
             }
-            const photo = chat.photoUrl || chat.photo || chat.avatar || groupProfilePics?.get?.(chatId) || (chat.groupId ? groupProfilePics?.get?.(chat.groupId) : '') || '';
-            const item = {
+
+            usedDmPartnerUids.add(otherUid);
+            const live = lookupLiveUserProfile(otherUid);
+            const sidebarImg = sidebarEl?.querySelector?.('img')?.getAttribute?.('src') || '';
+            const sidebarTitle = (sidebarEl?.dataset?.dmPartnerUid === otherUid ? sidebarEl?.dataset?.chatTitle : '') || '';
+            const title = live.name || sidebarTitle || 'User';
+            const photo = live.photo || sidebarImg || '';
+
+            if (!live.name || !live.photo) {
+                hydrateShareUserProfileAsync(otherUid);
+            }
+
+            upsertCanonical(`dm:${otherUid}`, {
+                canonicalKey: `dm:${otherUid}`,
                 chatId,
+                otherUid,
                 title,
-                subtitle,
+                subtitle: 'Direct Message',
                 photo,
-                isGroup: isGroupOrChannel,
-                isGroupSubChannel,
-                isSaved,
-                timestamp: Number(chat.timestamp || chat.lastMessageTime || 0)
-            };
-            if (isSaved) saved = item;
-            else all.push(item);
+                isGroup: false,
+                isGroupSubChannel: false,
+                isSaved: false,
+                timestamp
+            });
         }
 
-        all.sort((a, b) => b.timestamp - a.timestamp);
-        const recent = all.slice(0, 6);
-        const recentIds = new Set(recent.map((r) => r.chatId));
-        const groups = all.filter((i) => i.isGroup && !recentIds.has(i.chatId));
-        const dms = all.filter((i) => !i.isGroup && !recentIds.has(i.chatId));
-        return { saved, recent, groups, dms };
+        const saved = canonicalMap.get('saved') || null;
+        canonicalMap.delete('saved');
+
+        const recent = Array.from(canonicalMap.values())
+            .sort((a, b) => Number(b.timestamp || 0) - Number(a.timestamp || 0));
+
+        // Populate Other Contacts from live directory + local-store cache (excluding self and anyone already in Recent)
+        const otherMap = new Map();
+        const addOtherContact = (uid, profileObj) => {
+            if (!uid || String(uid) === String(myUid)) return;
+            const uidStr = String(uid);
+            if (usedDmPartnerUids.has(uidStr) || otherMap.has(uidStr)) return;
+            const live = lookupLiveUserProfile(uidStr);
+            const name = live.name || (profileObj ? getDisplayName(profileObj) : '') || '';
+            if (!name || name === 'User') return;
+            const rawPic = live.photo || profileObj?.profilePic || profileObj?.photoURL || profileObj?.avatar || '';
+            const photo = rawPic && typeof window.toDisplayableDriveImageUrl === 'function'
+                ? window.toDisplayableDriveImageUrl(rawPic)
+                : rawPic;
+            const canonicalDmId = [String(myUid), uidStr].sort().join('_');
+            otherMap.set(uidStr, {
+                canonicalKey: `dm:${uidStr}`,
+                chatId: canonicalDmId,
+                otherUid: uidStr,
+                title: name,
+                subtitle: 'Direct Message',
+                photo,
+                isGroup: false,
+                isGroupSubChannel: false,
+                isSaved: false,
+                timestamp: 0
+            });
+        };
+
+        if (window.orionUsersDirectoryCache instanceof Map) {
+            window.orionUsersDirectoryCache.forEach((uData, uid) => addOtherContact(uid, uData));
+        }
+        const cachedUsers = window.Orion?.store?.getAllUsers?.() || [];
+        cachedUsers.forEach((uData) => {
+            if (uData?.uid) addOtherContact(uData.uid, uData);
+        });
+
+        const otherContacts = Array.from(otherMap.values())
+            .sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }));
+
+        // Keep label lookup map in sync for selected chips, Send button, and confirmation toast
+        shareState.destLabelMap.clear();
+        if (saved) shareState.destLabelMap.set(saved.chatId, saved.title);
+        recent.forEach((item) => shareState.destLabelMap.set(item.chatId, item.title));
+        otherContacts.forEach((item) => shareState.destLabelMap.set(item.chatId, item.title));
+
+        return { saved, recent, otherContacts };
     }
 
     function ensureShareModal() {
@@ -19971,7 +20214,7 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
                 if (f.isImage && f.previewUrl) {
                     parts.push(`<div class="orion-share-thumb"><img src="${escapeHTML(f.previewUrl)}" alt="${escapeHTML(f.name)}" />${removeBtn}</div>`);
                 } else if (f.isVideo && f.previewUrl) {
-                    parts.push(`<div class="orion-share-thumb"><video src="${escapeHTML(f.previewUrl)}" muted playsinline></video><span class="orion-share-thumb-badge">VIDEO</span>${removeBtn}</div>`);
+                    parts.push(`<div class="orion-share-thumb is-video-tile"><span class="orion-share-video-fallback" aria-hidden="true">${SHARE_SVGS.play}</span><video src="${escapeHTML(f.previewUrl)}" muted playsinline preload="metadata" onerror="this.style.display='none';"></video><span class="orion-share-thumb-badge">VIDEO</span>${removeBtn}</div>`);
                 } else {
                     const iconSvg = f.isAudio ? SHARE_SVGS.audio : SHARE_SVGS.file;
                     parts.push(`<div class="orion-share-file-chip"><span class="orion-share-file-chip-icon">${iconSvg}</span><div class="orion-share-file-chip-meta"><span class="orion-share-file-chip-name">${escapeHTML(f.name)}</span>${sizeStr ? `<span class="orion-share-file-chip-size">${escapeHTML(sizeStr)}</span>` : ''}</div>${removeBtn}</div>`);
@@ -20025,8 +20268,7 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
             } else {
                 chipsEl.classList.add('has-items');
                 chipsEl.innerHTML = ids.map((cid) => {
-                    const chat = allChatsStore.get(cid);
-                    const name = chat?.title || chat?.name || (isSavedMessagesChatId(cid) ? 'Saved Messages' : 'Chat');
+                    const name = shareState.destLabelMap.get(cid) || (isSavedMessagesChatId(cid) ? 'Saved Messages' : (allChatsStore.get(cid)?.title || 'Chat'));
                     return `<span class="orion-share-selected-chip">${escapeHTML(name)}<button type="button" data-unselect-chat="${escapeHTML(cid)}" aria-label="Remove">&times;</button></span>`;
                 }).join('');
                 chipsEl.querySelectorAll('[data-unselect-chat]').forEach((b) => {
@@ -20050,8 +20292,7 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
             btn.disabled = true;
             btn.textContent = 'Select a chat to send';
         } else if (ids.length === 1) {
-            const chat = allChatsStore.get(ids[0]);
-            const name = chat?.title || chat?.name || (isSavedMessagesChatId(ids[0]) ? 'Saved Messages' : 'chat');
+            const name = shareState.destLabelMap.get(ids[0]) || (isSavedMessagesChatId(ids[0]) ? 'Saved Messages' : (allChatsStore.get(ids[0])?.title || 'chat'));
             btn.disabled = false;
             btn.textContent = `Send to ${name}`;
         } else {
@@ -20079,21 +20320,22 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
         const listEl = overlay.querySelector('#orion-share-list');
         if (!listEl) return;
 
-        if (!auth?.currentUser?.uid || allChatsStore.size === 0) {
+        const activeUid = auth?.currentUser?.uid || window.Orion?.store?.getActiveUser?.() || '';
+        const cachedUserCount = (window.Orion?.store?.getAllUsers?.() || []).length;
+        if (!activeUid || (allChatsStore.size === 0 && cachedUserCount === 0)) {
             renderShareSkeleton();
             return;
         }
 
         const q = String(filterText || '').trim().toLowerCase();
-        const { saved, recent, groups, dms } = collectShareDestinations();
+        const { saved, recent, otherContacts } = collectShareDestinations();
         const match = (item) => item && (!q || item.title.toLowerCase().includes(q) || item.subtitle.toLowerCase().includes(q));
 
         const showSaved = match(saved);
         const fRecent = recent.filter(match);
-        const fGroups = groups.filter(match);
-        const fDms = dms.filter(match);
+        const fOthers = otherContacts.filter(match);
 
-        if (!showSaved && fRecent.length === 0 && fGroups.length === 0 && fDms.length === 0) {
+        if (!showSaved && fRecent.length === 0 && fOthers.length === 0) {
             listEl.innerHTML = `<div class="orion-share-empty">${q ? 'No matching chats found.' : 'No eligible chats available.'}</div>`;
             return;
         }
@@ -20129,16 +20371,12 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
             html.push(renderRow(saved));
         }
         if (fRecent.length > 0) {
-            html.push(`<div class="orion-share-section-label">${q ? 'Matches' : 'Recent'}</div>`);
+            html.push(`<div class="orion-share-section-label">${q ? 'Recent Matches' : 'Recent Chats'}</div>`);
             html.push(...fRecent.map(renderRow));
         }
-        if (fGroups.length > 0) {
-            html.push('<div class="orion-share-section-label">Groups & Channels</div>');
-            html.push(...fGroups.map(renderRow));
-        }
-        if (fDms.length > 0) {
-            html.push('<div class="orion-share-section-label">Direct Messages</div>');
-            html.push(...fDms.map(renderRow));
+        if (fOthers.length > 0) {
+            html.push('<div class="orion-share-section-label">Other Contacts</div>');
+            html.push(...fOthers.map(renderRow));
         }
         listEl.innerHTML = html.join('');
 
@@ -20308,7 +20546,7 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
 
             const singleTarget = targets.length === 1 ? targets[0] : null;
             const singleTitle = singleTarget
-                ? (allChatsStore.get(singleTarget)?.title || allChatsStore.get(singleTarget)?.name || (isSavedMessagesChatId(singleTarget) ? 'Saved Messages' : 'Chat'))
+                ? (shareState.destLabelMap.get(singleTarget) || (isSavedMessagesChatId(singleTarget) ? 'Saved Messages' : (allChatsStore.get(singleTarget)?.title || 'Chat')))
                 : '';
 
             shareState.isSending = false;
@@ -20345,28 +20583,34 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
         renderSelectedChipsAndButton();
         overlay.classList.add('is-open');
 
-        if (!auth?.currentUser?.uid || allChatsStore.size === 0) {
-            renderShareSkeleton();
-            if (!shareState.waitTimer) {
-                let attempts = 0;
-                shareState.waitTimer = setInterval(() => {
-                    attempts++;
-                    if ((auth?.currentUser?.uid && allChatsStore.size > 0) || attempts >= 40) {
-                        clearInterval(shareState.waitTimer);
-                        shareState.waitTimer = null;
-                        if (shareState.pendingPayload) {
-                            renderShareDestinationList(shareState.filterText);
-                            renderSelectedChipsAndButton();
-                        }
-                    }
-                }, 300);
-            }
-            return;
+        const activeUid = auth?.currentUser?.uid || window.Orion?.store?.getActiveUser?.() || '';
+        if (activeUid) {
+            hydrateShareDirectoryAsync(activeUid);
         }
 
         const searchInput = overlay.querySelector('#orion-share-search-input');
         if (searchInput && !shareState.filterText) searchInput.value = '';
         renderShareDestinationList(shareState.filterText);
+
+        // Live re-render on cold start hydration as RTDB finishes syncing users/dms/groups
+        if (!auth?.currentUser?.uid || allChatsStore.size === 0) {
+            if (!shareState.waitTimer) {
+                let attempts = 0;
+                shareState.waitTimer = setInterval(() => {
+                    attempts++;
+                    const nowUid = auth?.currentUser?.uid || '';
+                    if (nowUid) hydrateShareDirectoryAsync(nowUid);
+                    if (shareState.pendingPayload && !shareState.isSending) {
+                        renderShareDestinationList(shareState.filterText);
+                        renderSelectedChipsAndButton();
+                    }
+                    if ((nowUid && allChatsStore.size > 0 && shareState.directorySynced) || attempts >= 40) {
+                        clearInterval(shareState.waitTimer);
+                        shareState.waitTimer = null;
+                    }
+                }, 300);
+            }
+        }
     }
 
     async function handleIncomingSharePayload(rawPayload) {

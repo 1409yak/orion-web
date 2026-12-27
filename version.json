@@ -1,9 +1,9 @@
 {
-  "version": "2.0.141",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.141/bundle.zip",
-  "checksum": "5c5ab3d22a9a0a9254bceccd6d08464d81cf68c602a52a53946dbd663cd0d226",
+  "version": "2.0.142",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.142/bundle.zip",
+  "checksum": "e8ecaa4c855bf49d66c2e0a8db088843f51ff54f109846380d25a08cc673939f",
   "postToUpdates": false,
-  "notes": "Orion Chat v2.0.141 (Silent OTA): Fixed Worker /api/upload/init HTTP 500 + CORS headers (provisioned RESUMABLE_SESSION_SECRET + global try/catch + CORS on all error responses), fixed ReferenceError: readIndex is not defined in media-cache.js, eliminated dead blob: URL ERR_FILE_NOT_FOUND spam (live DOM/chatViewPool eviction guard + local-store blob stripping + one-shot avatar recovery), and normalized shared photo MIME/extensions and stage labels.",
+  "notes": "Orion Chat v2.0.142 (Silent OTA): Wired Share-to-Orion recipients to the exact DMs-panel recent-interaction source sorted by latest timestamp descending, fixed DM labeling to always resolve the other participant's live profile + custom avatar (eliminating repeated self-name rows and surfacing missing accounts), enforced canonical deduplication (saved/dm:<otherUid>/group:<groupKey>), added Other Contacts + cold-start live re-render, and fixed the clipped video preview fallback icon.",
   "apkVersion": "2.0.125",
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.125/Orion-v2.0.125.apk",
   "androidApk": {

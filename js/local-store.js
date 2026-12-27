@@ -271,6 +271,21 @@
         return u;
     }
 
+    function getAllUsers() {
+        const out = [];
+        const prefix = `${_activeUid || ''}::`;
+        _memUsers.forEach((profile, key) => {
+            if (!profile) return;
+            if (!_activeUid || key.indexOf(prefix) === 0) {
+                if (typeof profile.avatar === 'string' && /^blob:/i.test(profile.avatar.trim())) {
+                    profile.avatar = '';
+                }
+                out.push(profile);
+            }
+        });
+        return out;
+    }
+
     function evictOldChatsIfNeeded(uid) {
         const prefix = `${uid}::`;
         const entries = [];
@@ -510,6 +525,7 @@
             }
         },
         getUser,
+        getAllUsers,
         setMessages,
         getMessages,
         warmChatSync,
