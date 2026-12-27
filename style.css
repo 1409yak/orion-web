@@ -29436,6 +29436,73 @@ select optgroup {
     transform: scale(0.985);
 }
 
+.orion-share-send-btn.is-hidden {
+    display: none !important;
+}
+
+.orion-share-sending-banner {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 13px;
+    background: color-mix(in srgb, var(--accent, #7c5cff) 16%, rgba(255, 255, 255, 0.04));
+    border: 1px solid color-mix(in srgb, var(--accent, #7c5cff) 42%, rgba(255, 255, 255, 0.12));
+    box-sizing: border-box;
+}
+
+.orion-share-sending-banner.is-active {
+    display: flex;
+}
+
+.orion-share-sending-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.orion-share-spinner {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 2.5px solid rgba(255, 255, 255, 0.2);
+    border-top-color: #fff;
+    flex-shrink: 0;
+    animation: orionShareSpin 0.75s linear infinite;
+}
+
+@keyframes orionShareSpin {
+    to { transform: rotate(360deg); }
+}
+
+.orion-share-sending-label {
+    flex: 1;
+    min-width: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #f8fafc;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.orion-share-sending-pct {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #c4b5fd;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+
+.orion-share-sheet.is-sending .orion-share-list,
+.orion-share-sheet.is-sending .orion-share-search-wrap,
+.orion-share-sheet.is-sending .orion-share-preview,
+.orion-share-sheet.is-sending .orion-share-close {
+    pointer-events: none;
+    opacity: 0.52;
+}
+
 @media (max-width: 768px) {
     .orion-share-overlay {
         align-items: stretch;

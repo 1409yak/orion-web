@@ -2,13 +2,13 @@
 
 import { initializeApp, getApps, getApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 
-import { getAuth, initializeAuth, browserLocalPersistence, indexedDBLocalPersistence, setPersistence, updateCurrentUser, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, reauthenticateWithCredential, EmailAuthProvider, updateEmail, verifyBeforeUpdateEmail, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, initializeAuth, browserLocalPersistence, indexedDBLocalPersistence, setPersistence, updateCurrentUser, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, reauthenticateWithCredential, EmailAuthProvider, updateEmail, verifyBeforeUpdateEmail, sendPasswordResetEmail, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
 
 import { getDatabase, ref, set, push, update, onValue, serverTimestamp, get, remove, off, onChildAdded, onChildChanged, onChildRemoved, query, orderByChild, equalTo, increment, onDisconnect, endAt, limitToLast, limitToFirst, endBefore, startAt, startAfter, orderByKey, runTransaction, goOnline } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-export { initializeApp, getApps, getApp, deleteApp, getAuth, initializeAuth, browserLocalPersistence, indexedDBLocalPersistence, setPersistence, updateCurrentUser, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, reauthenticateWithCredential, EmailAuthProvider, updateEmail, verifyBeforeUpdateEmail, sendPasswordResetEmail, getMessaging, getToken, onMessage, getDatabase, ref, set, push, update, onValue, serverTimestamp, get, remove, off, onChildAdded, onChildChanged, onChildRemoved, query, orderByChild, equalTo, increment, onDisconnect, endAt, limitToLast, limitToFirst, endBefore, startAt, startAfter, orderByKey, runTransaction, goOnline };
+export { initializeApp, getApps, getApp, deleteApp, getAuth, initializeAuth, browserLocalPersistence, indexedDBLocalPersistence, setPersistence, updateCurrentUser, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, reauthenticateWithCredential, EmailAuthProvider, updateEmail, verifyBeforeUpdateEmail, sendPasswordResetEmail, updateProfile, getMessaging, getToken, onMessage, getDatabase, ref, set, push, update, onValue, serverTimestamp, get, remove, off, onChildAdded, onChildChanged, onChildRemoved, query, orderByChild, equalTo, increment, onDisconnect, endAt, limitToLast, limitToFirst, endBefore, startAt, startAfter, orderByKey, runTransaction, goOnline };
 
 
 export const orionState = {
@@ -1257,6 +1257,52 @@ export function getDisplayName(userData) {
     return String(raw).substring(0, 15);
 }
 
+/**
+ * Single source-of-truth resolver for ANY user's live display name.
+ * Always prioritizes live RTDB profile record -> directory cache -> local-store cache
+ * over Firebase Auth's potentially stale currentUser.displayName.
+ */
+export function resolveUserDisplayName(uid, fallbackName = '') {
+    const targetUid = uid ? String(uid) : '';
+    const myUid = auth?.currentUser?.uid ? String(auth.currentUser.uid) : '';
+
+    if (targetUid && myUid && targetUid === myUid) {
+        const live = window.currentUserData;
+        if (live && (live.displayName || live.name || live.username)) {
+            return String(live.displayName || live.name || live.username).trim().substring(0, 15);
+        }
+    }
+    if (targetUid) {
+        const dirEntry = window.orionUsersDirectoryCache?.get?.(targetUid);
+        if (dirEntry && (dirEntry.displayName || dirEntry.username)) {
+            return String(dirEntry.displayName || dirEntry.username).trim().substring(0, 15);
+        }
+        const stored = window.Orion?.store?.getUser?.(targetUid);
+        if (stored && (stored.displayName || stored.name || stored.username)) {
+            return String(stored.displayName || stored.name || stored.username).trim().substring(0, 15);
+        }
+    }
+    if (fallbackName) {
+        return String(fallbackName).trim().substring(0, 15);
+    }
+    if (targetUid && myUid && targetUid === myUid) {
+        const cachedSelf = (typeof window.currentUsername === 'string' && window.currentUsername.trim())
+            || (document.getElementById('current-user-name')?.innerText || '').trim();
+        if (cachedSelf && cachedSelf !== 'User') return cachedSelf.substring(0, 15);
+        if (auth?.currentUser?.displayName) return String(auth.currentUser.displayName).trim().substring(0, 15);
+        if (auth?.currentUser?.email) return String(auth.currentUser.email.split('@')[0]).trim().substring(0, 15);
+    }
+    return 'User';
+}
+
+export function getCurrentUserDisplayName() {
+    const myUid = auth?.currentUser?.uid || '';
+    return resolveUserDisplayName(myUid);
+}
+
+window.resolveUserDisplayName = resolveUserDisplayName;
+window.getCurrentUserDisplayName = getCurrentUserDisplayName;
+
 export function getStickerDisplayName(stickerMeta) {
     if (!stickerMeta) return "Sticker";
     return stickerMeta.originalFileName || "Unnamed Sticker";
@@ -1715,7 +1761,7 @@ export async function fetchWorkerWithAuth(url, options = {}) {
     return response;
 }
 
-export const CURRENT_APP_VERSION = '2.0.138';
+export const CURRENT_APP_VERSION = '2.0.139';
 
 export const CURRENT_VERSION = CURRENT_APP_VERSION;
 

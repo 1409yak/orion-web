@@ -1,9 +1,9 @@
 {
-  "version": "2.0.138",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.138/bundle.zip",
-  "checksum": "35d1296c91d83e84a023900b39eab126dd17a128b6409e039df733566035d0ec",
+  "version": "2.0.139",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.139/bundle.zip",
+  "checksum": "f3d9d26cf3c638f6777190eaaf5fac2ca27dcd6f3552e3dbee45fa020d4eec25",
   "postToUpdates": false,
-  "notes": "Orion Chat v2.0.138 (OTA): Restored smooth native chat scroll inertia (removed content-visibility: auto on .message-item, restored overflow-anchor: auto, canceled pending auto-scroll snaps immediately on user wheel/touch); and redesigned the Android Share-to-Orion sheet with rich media/link/YouTube previews, editable caption/text input, pinned Saved Messages + Recent chat search, multi-select recipient picking with sticky Send bar, cold-start skeleton hydration, inline upload progress, haptics, and clean post-send navigation.",
+  "notes": "Orion Chat v2.0.139 (OTA): Fixed Android video share failures (supports @capgo/capacitor-share-target texts[]/title payload alongside MainActivity.java, strict video MIME/extension normalization, single-upload uploadAndBroadcastAttachment() avoiding duplicate uploads and silent returns, graceful poster fallback, deferred intent clearing, and explicit error toasts); locked Share UI with a full-width Sending Progress Banner hiding the Send button during upload with synchronous double-tap guard; and centralized live RTDB display-name resolution via resolveUserDisplayName()/getCurrentUserDisplayName() synced into local-store.js and Firebase Auth updateProfile().",
   "apkVersion": "2.0.125",
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.125/Orion-v2.0.125.apk",
   "androidApk": {

@@ -1,12 +1,12 @@
 /* OrionWeb/app.js — Orion Chat Main Bootstrapper & Coordinator */
 
-import { orionState, Orion, currentChatMemberBadges, showConfirm, getChatMessagesBasePath, db, showNotification, auth, getDisplayName, MAX_STICKERS_PER_PACK, stickerMetadataCache, formatMoney, escapeHTML, isSystemChannelId, isSavedMessagesChatId, SAVED_MESSAGES_CHAT_ID, BETA_TESTS_GROUP_ID, isBetaChatOrGroup, startBetaProgramSync, stopBetaProgramSync, closeAnimatedModal, openAnimatedModal, getStickerDisplayName, VERSION_JSON_BASE_URL, CURRENT_APP_VERSION, formatStorageBytes, CLOUDFLARE_FCM_WORKER_URL, messaging, generateFriendId, userNameplateCache, allChatsStore, dataUrlToFile, activeChatDataListeners, activeUnreadListeners, activeMentionListeners, activeBugReportPreviewListeners, activeSavedMessagesPreviewListeners, activeFriendsListListeners, activeGroupChannelWatchers, localPendingUnreadChatIds, pendingViewedMessagesByChat, chatLinkUiUpdaters, updateCategoryBadges, BUG_REPORTS_CHANNEL_ID, formatSmartTimestamp, groupProfilePics, currentChatMemberNames, currentChatMemberPics, CHAT_PAGE_SIZE, viewedMessagesInSession, activeLobbyCardUnsubs, sanitizeMojibakeEmoji, pendingNameplateFetches, activeMemberStatusOffs, recentUserMessages, SPAM_IDENTICAL_MESSAGE_TIME_WINDOW_MS, SPAM_THRESHOLD, SPAM_MUTE_DURATION_MINUTES, SPAM_MESSAGE_HISTORY_LENGTH, CURRENT_VERSION, copyTextToClipboard, stripUndefinedProps, MAX_CACHED_CHATS, firebaseConfig, initializeApp, getApps, deleteApp, getAuth, initializeAuth, browserLocalPersistence, indexedDBLocalPersistence, setPersistence, updateCurrentUser, remove, ref, get, set, serverTimestamp, query, limitToLast, push, update, runTransaction, onValue, onDisconnect, getToken, onMessage, onAuthStateChanged, sendPasswordResetEmail, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, orderByChild, equalTo, orderByKey, endBefore, startAt, onChildAdded, onChildChanged, onChildRemoved, reauthenticateWithCredential, EmailAuthProvider, updateEmail, verifyBeforeUpdateEmail, goOnline } from './js/config.js';
+import { orionState, Orion, currentChatMemberBadges, showConfirm, getChatMessagesBasePath, db, showNotification, auth, getDisplayName, getCurrentUserDisplayName, resolveUserDisplayName, MAX_STICKERS_PER_PACK, stickerMetadataCache, formatMoney, escapeHTML, isSystemChannelId, isSavedMessagesChatId, SAVED_MESSAGES_CHAT_ID, BETA_TESTS_GROUP_ID, isBetaChatOrGroup, startBetaProgramSync, stopBetaProgramSync, closeAnimatedModal, openAnimatedModal, getStickerDisplayName, VERSION_JSON_BASE_URL, CURRENT_APP_VERSION, formatStorageBytes, CLOUDFLARE_FCM_WORKER_URL, messaging, generateFriendId, userNameplateCache, allChatsStore, dataUrlToFile, activeChatDataListeners, activeUnreadListeners, activeMentionListeners, activeBugReportPreviewListeners, activeSavedMessagesPreviewListeners, activeFriendsListListeners, activeGroupChannelWatchers, localPendingUnreadChatIds, pendingViewedMessagesByChat, chatLinkUiUpdaters, updateCategoryBadges, BUG_REPORTS_CHANNEL_ID, formatSmartTimestamp, groupProfilePics, currentChatMemberNames, currentChatMemberPics, CHAT_PAGE_SIZE, viewedMessagesInSession, activeLobbyCardUnsubs, sanitizeMojibakeEmoji, pendingNameplateFetches, activeMemberStatusOffs, recentUserMessages, SPAM_IDENTICAL_MESSAGE_TIME_WINDOW_MS, SPAM_THRESHOLD, SPAM_MUTE_DURATION_MINUTES, SPAM_MESSAGE_HISTORY_LENGTH, CURRENT_VERSION, copyTextToClipboard, stripUndefinedProps, MAX_CACHED_CHATS, firebaseConfig, initializeApp, getApps, deleteApp, getAuth, initializeAuth, browserLocalPersistence, indexedDBLocalPersistence, setPersistence, updateCurrentUser, remove, ref, get, set, serverTimestamp, query, limitToLast, push, update, runTransaction, onValue, onDisconnect, getToken, onMessage, onAuthStateChanged, sendPasswordResetEmail, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, orderByChild, equalTo, orderByKey, endBefore, startAt, onChildAdded, onChildChanged, onChildRemoved, reauthenticateWithCredential, EmailAuthProvider, updateEmail, verifyBeforeUpdateEmail, updateProfile, goOnline } from './js/config.js';
 
 import { notifyIncomingMessage, applyUiPrefs, applyTheme, resolveNameplateId, applyNameplateToElement, loadNotificationSettings, notificationPrefs, renderNotificationSettingsTab, syncUiPrefToggles } from './js/themes-effects.js';
 
 import { getGroupRoleInfo, formatRoleBadgeHtml, checkMuteStatus, applyCustomBadge, openGroupRoleModal, removeMemberFromGroup, ensureBugReportsChannel, ensureBetaTestsGroup, renderBetaTestersManager, cleanupBetaTestersManager, updateGroupMuteUI, updateMessageBadgesForUser, applyMute, BUG_REPORT_MAX_CHARS, getRemainingBugReportCooldownSeconds, markBugReportSentNow, dispatchBugReportToAppsScript, getBugsSuggestionsPlaceholder, formatTaggedBugSuggestionMessage } from './js/moderation.js';
 
-import { uploadMediaToDrive, downscaleImageDimensions, openImageLightbox, clearStagedAttachments, sendStagedAttachmentMessage, triggerCameraCapture } from './js/uploads.js';
+import { uploadMediaToDrive, downscaleImageDimensions, openImageLightbox, clearStagedAttachments, sendStagedAttachmentMessage, uploadAndBroadcastAttachment, triggerCameraCapture } from './js/uploads.js';
 
 import { formatChatPreviewText, cleanupLobbyCardListeners, cleanupPodiumLiveListener, isGameInProgressStatus, getGameDisplayTitle, setupGameLobby, normalizeGameTypeKey, openMatchPodiumView, findCachedUserByAuthorQuery, buildQuoteCardHtml, parseQuoteCommand, linkifyAndEmbed, populatePollMessageElement, populateStickerMessageElement, patchPollCardInPlace, createPollCardElement, resolveQuotePayload } from './js/commands.js';
 
@@ -2490,7 +2490,7 @@ if (typeof window.Orion?.native?.localNotifications?.addActionListener === 'func
         const basePath = getChatMessagesBasePath(destChatId, myUid);
         if (!basePath) return;
         const label = String(locLabelInput?.value || '').trim().slice(0, 80);
-        const senderName = document.getElementById('current-user-name')?.innerText || auth.currentUser?.displayName || 'User';
+        const senderName = getCurrentUserDisplayName();
         const ts = typeof window.getServerTime === 'function' ? window.getServerTime() : Date.now();
         const loc = _pendingLocation;
         _pendingLocation = null;
@@ -5786,10 +5786,13 @@ function fetchMyProfile(uid) {
         const myProfileIdLabel = document.getElementById('my-profile-id-label');
         if (myProfileIdLabel) myProfileIdLabel.innerText = data.friendId || '—';
 
-        const name = data.displayName || auth.currentUser.email.split('@')[0];
+        const name = getDisplayName(data) || auth.currentUser.email.split('@')[0];
         document.getElementById('current-user-name').innerText = name;
         const myHeroName = document.getElementById('my-profile-hero-username');
         if (myHeroName) myHeroName.innerText = name;
+        if (auth.currentUser && name && auth.currentUser.displayName !== name) {
+            updateProfile(auth.currentUser, { displayName: name }).catch(() => {});
+        }
 
         // Keep the searchable email in sync after an email change
         if (auth.currentUser.email && data.email && data.email !== auth.currentUser.email) {
@@ -5982,6 +5985,17 @@ window.saveUserDisplayName = async function(rawName, statusEl = null) {
             window.currentUserData.username = cleanName;
             window.currentUserData.displayName = cleanName;
         }
+        window.cacheOrionUserProfile?.(uid, { ...(window.currentUserData || {}), username: cleanName, displayName: cleanName });
+        if (window.OrionSavedAccounts?.updateProfileMetadata) {
+            window.OrionSavedAccounts.updateProfileMetadata(uid, {
+                email: auth.currentUser?.email || '',
+                username: cleanName,
+                avatar: window.currentUserData?.profilePic || ''
+            });
+        }
+        if (auth.currentUser && auth.currentUser.displayName !== cleanName) {
+            updateProfile(auth.currentUser, { displayName: cleanName }).catch(() => {});
+        }
         const curName = document.getElementById('current-user-name');
         if (curName) curName.innerText = cleanName;
         const heroName = document.getElementById('my-profile-hero-username');
@@ -6036,6 +6050,17 @@ window.saveMyProfileChanges = async function(rawName, rawBio, statusEl = null) {
             window.currentUserData.displayName = cleanName;
             window.currentUserData.bio = cleanBio;
             window.currentUserData.description = cleanBio;
+        }
+        window.cacheOrionUserProfile?.(uid, { ...(window.currentUserData || {}), username: cleanName, displayName: cleanName });
+        if (window.OrionSavedAccounts?.updateProfileMetadata) {
+            window.OrionSavedAccounts.updateProfileMetadata(uid, {
+                email: auth.currentUser?.email || '',
+                username: cleanName,
+                avatar: window.currentUserData?.profilePic || ''
+            });
+        }
+        if (auth.currentUser && auth.currentUser.displayName !== cleanName) {
+            updateProfile(auth.currentUser, { displayName: cleanName }).catch(() => {});
         }
         const curName = document.getElementById('current-user-name');
         if (curName) curName.innerText = cleanName;
@@ -12903,7 +12928,7 @@ async function sendMessage(eventOrUnused = null, options = null) {
                     rawText: txt,
                     replyMsg: orionState.currentReplyMessage,
                     senderUid: myUid,
-                    senderName: document.getElementById('current-user-name')?.innerText || auth.currentUser?.displayName || 'User'
+                    senderName: getCurrentUserDisplayName()
                 });
             } else if (quoteCheck.invalidEmpty) {
                 if (typeof showNotification === 'function') {
@@ -12915,7 +12940,7 @@ async function sendMessage(eventOrUnused = null, options = null) {
                     rawText: txt,
                     replyMsg: orionState.currentReplyMessage || null,
                     senderUid: myUid,
-                    senderName: document.getElementById('current-user-name')?.innerText || auth.currentUser?.displayName || 'User'
+                    senderName: getCurrentUserDisplayName()
                 });
             }
             if (resolvedQuotePayload && resolvedQuotePayload.invalidEmpty) {
@@ -14780,7 +14805,7 @@ window.openBugSuggestionModal = function(defaultCategory = orionState.bugSuggest
                     } catch (_) {}
                 }
                 const taggedText = formatTaggedBugSuggestionMessage(enrichedText, category);
-                const senderName = document.getElementById('current-user-name')?.innerText || auth.currentUser?.displayName || 'User';
+                const senderName = getCurrentUserDisplayName();
                 const basePath = getChatMessagesBasePath(BUG_REPORTS_CHANNEL_ID, myUid);
                 if (!basePath) return;
 
@@ -19545,6 +19570,47 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
         return fileMeta.dataUrlOrUri || fileMeta.uri || '';
     }
 
+    function resolveSharedVideoMimeAndName(rawName, rawMime, blobType) {
+        const EXT_TO_MIME = {
+            mp4: 'video/mp4',
+            m4v: 'video/mp4',
+            mov: 'video/quicktime',
+            webm: 'video/webm',
+            mkv: 'video/x-matroska',
+            avi: 'video/x-msvideo',
+            '3gp': 'video/3gpp'
+        };
+        const MIME_TO_EXT = {
+            'video/mp4': 'mp4',
+            'video/quicktime': 'mov',
+            'video/webm': 'webm',
+            'video/x-matroska': 'mkv',
+            'video/x-msvideo': 'avi',
+            'video/3gpp': '3gp'
+        };
+        const rawN = String(rawName || '').trim();
+        const extMatch = rawN.match(/\.([a-zA-Z0-9]+)$/);
+        const ext = extMatch ? extMatch[1].toLowerCase() : '';
+        const candidateMimes = [String(blobType || '').trim().toLowerCase(), String(rawMime || '').trim().toLowerCase()];
+        let resolvedMime = candidateMimes.find((m) => m && m !== 'application/octet-stream' && m !== '*/*') || '';
+        if ((!resolvedMime || !resolvedMime.includes('/')) && EXT_TO_MIME[ext]) {
+            resolvedMime = EXT_TO_MIME[ext];
+        }
+        if (resolvedMime === 'video/*' || (!resolvedMime && EXT_TO_MIME[ext])) {
+            resolvedMime = EXT_TO_MIME[ext] || 'video/mp4';
+        }
+        if (!resolvedMime) resolvedMime = 'application/octet-stream';
+        const isVideo = resolvedMime.startsWith('video/') || Boolean(EXT_TO_MIME[ext]);
+        if (isVideo && (!resolvedMime.startsWith('video/') || resolvedMime === 'video/*')) {
+            resolvedMime = EXT_TO_MIME[ext] || 'video/mp4';
+        }
+        let safeName = rawN || `shared_${Date.now()}.${MIME_TO_EXT[resolvedMime] || (isVideo ? 'mp4' : 'bin')}`;
+        if (isVideo && !/\.(mp4|m4v|mov|webm|mkv|avi|3gp)$/i.test(safeName)) {
+            safeName = `${safeName}.${MIME_TO_EXT[resolvedMime] || 'mp4'}`;
+        }
+        return { safeName, resolvedMime, isVideo };
+    }
+
     async function materializeSharedFiles(rawFiles) {
         const list = Array.isArray(rawFiles) ? rawFiles : [];
         const resolved = [];
@@ -19552,29 +19618,55 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
             if (!f) continue;
             try {
                 const srcUrl = convertNativeFilePathToUrl(f);
-                if (!srcUrl) continue;
-                const resp = await fetch(srcUrl);
-                if (!resp.ok) continue;
-                const blob = await resp.blob();
-                const mimeType = f.mimeType || blob.type || 'application/octet-stream';
-                const name = f.name || `shared_${Date.now()}`;
-                const fileObj = new File([blob], name, { type: mimeType, lastModified: Date.now() });
+                if (!srcUrl) {
+                    console.warn('[Orion Share] Shared file has no readable URI/path:', f);
+                    continue;
+                }
+                let blob = null;
+                try {
+                    const resp = await fetch(srcUrl);
+                    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                    blob = await resp.blob();
+                } catch (fetchErr) {
+                    console.warn('[Orion Share] fetch(srcUrl) failed for shared file:', srcUrl, fetchErr);
+                    // Small-file fallback only (never push large videos through Base64 IPC)
+                    const estSize = Number(f.size || 0);
+                    if (estSize > 0 && estSize <= 8 * 1024 * 1024 && window.Capacitor?.Plugins?.Filesystem?.readFile && f.path) {
+                        try {
+                            const readRes = await window.Capacitor.Plugins.Filesystem.readFile({ path: f.path });
+                            if (readRes?.data) {
+                                const bin = atob(String(readRes.data));
+                                const bytes = new Uint8Array(bin.length);
+                                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                                blob = new Blob([bytes], { type: f.mimeType || 'application/octet-stream' });
+                            }
+                        } catch (fsErr) {
+                            console.warn('[Orion Share] Filesystem fallback failed:', f.path, fsErr);
+                        }
+                    }
+                }
+                if (!blob || blob.size === 0) {
+                    console.warn('[Orion Share] Could not load shared binary:', f?.name, srcUrl);
+                    continue;
+                }
+                const { safeName, resolvedMime, isVideo } = resolveSharedVideoMimeAndName(f.name, f.mimeType || f.type, blob.type);
+                const fileObj = new File([blob], safeName, { type: resolvedMime, lastModified: Date.now() });
                 let previewUrl = '';
-                if (mimeType.startsWith('image/') || mimeType.startsWith('video/')) {
+                if (resolvedMime.startsWith('image/') || isVideo) {
                     try { previewUrl = URL.createObjectURL(fileObj); } catch (_) { previewUrl = ''; }
                 }
                 resolved.push({
                     file: fileObj,
-                    name,
-                    mimeType,
+                    name: safeName,
+                    mimeType: resolvedMime,
                     size: fileObj.size || Number(f.size) || 0,
                     previewUrl,
-                    isImage: mimeType.startsWith('image/'),
-                    isVideo: mimeType.startsWith('video/'),
-                    isAudio: mimeType.startsWith('audio/')
+                    isImage: resolvedMime.startsWith('image/'),
+                    isVideo,
+                    isAudio: resolvedMime.startsWith('audio/')
                 });
             } catch (err) {
-                console.warn('[SHARE] Failed reading shared file:', f?.name, err);
+                console.warn('[Orion Share] Failed reading shared file:', f?.name, err);
             }
         }
         return resolved;
@@ -19737,10 +19829,11 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
                 <div class="orion-share-list" id="orion-share-list"></div>
                 <div class="orion-share-footer">
                     <div class="orion-share-selected-chips" id="orion-share-selected-chips"></div>
-                    <div class="orion-share-progress-wrap" id="orion-share-progress-wrap">
-                        <div class="orion-share-progress-label">
-                            <span id="orion-share-progress-text">Sending...</span>
-                            <span id="orion-share-progress-pct">0%</span>
+                    <div class="orion-share-sending-banner" id="orion-share-sending-banner" role="status" aria-live="polite">
+                        <div class="orion-share-sending-top">
+                            <span class="orion-share-spinner" aria-hidden="true"></span>
+                            <span class="orion-share-sending-label" id="orion-share-progress-text">Preparing...</span>
+                            <span class="orion-share-sending-pct" id="orion-share-progress-pct">0%</span>
                         </div>
                         <div class="orion-share-progress-track">
                             <div class="orion-share-progress-fill" id="orion-share-progress-fill"></div>
@@ -20000,7 +20093,7 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
         if (!msgBasePath) throw new Error('Invalid destination chat');
 
         const chatData = allChatsStore.get(destChatId) || {};
-        const senderName = document.getElementById('current-user-name')?.innerText || auth.currentUser?.displayName || 'User';
+        const senderName = getCurrentUserDisplayName();
         const identityName = chatData.isChannel ? (chatData.title || senderName) : senderName;
         const localTimestamp = typeof window.getServerTime === 'function' ? window.getServerTime() : Date.now();
 
@@ -20023,10 +20116,30 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
         }
     }
 
+    function setShareSendingLocked(locked) {
+        const overlay = shareState.modalEl;
+        if (!overlay) return;
+        const sheet = overlay.querySelector('.orion-share-sheet');
+        const banner = overlay.querySelector('#orion-share-sending-banner');
+        const btn = overlay.querySelector('#orion-share-send-btn');
+        const searchInput = overlay.querySelector('#orion-share-search-input');
+        const captionInput = overlay.querySelector('#orion-share-caption-input');
+        const closeBtn = overlay.querySelector('#orion-share-close-btn');
+        if (sheet) sheet.classList.toggle('is-sending', Boolean(locked));
+        if (banner) banner.classList.toggle('is-active', Boolean(locked));
+        if (btn) btn.classList.toggle('is-hidden', Boolean(locked));
+        if (searchInput) searchInput.disabled = Boolean(locked);
+        if (captionInput) captionInput.disabled = Boolean(locked);
+        if (closeBtn) closeBtn.disabled = Boolean(locked);
+    }
+
     async function executeShareSend(destChatIds) {
+        // Synchronous double-tap guard BEFORE any await
+        if (shareState.isSending) return;
         const payload = shareState.pendingPayload;
         const targets = Array.isArray(destChatIds) ? destChatIds.filter(Boolean) : [];
-        if (!payload || targets.length === 0 || shareState.isSending) return;
+        if (!payload || targets.length === 0) return;
+        shareState.isSending = true;
 
         const overlay = ensureShareModal();
         const captionInput = overlay.querySelector('#orion-share-caption-input');
@@ -20036,60 +20149,61 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
             ? [captionVal, payload.text].filter(Boolean).join(captionVal && payload.text ? '\n' : '')
             : (captionVal || payload.text || '').trim();
 
-        const progressWrap = overlay.querySelector('#orion-share-progress-wrap');
         const progressText = overlay.querySelector('#orion-share-progress-text');
         const progressPct = overlay.querySelector('#orion-share-progress-pct');
         const progressFill = overlay.querySelector('#orion-share-progress-fill');
-        const sendBtn = overlay.querySelector('#orion-share-send-btn');
 
-        shareState.isSending = true;
         renderSelectedChipsAndButton();
-        progressWrap.classList.add('is-active');
-        progressText.textContent = files.length > 0
-            ? `Uploading ${files.length} file${files.length > 1 ? 's' : ''}...`
-            : `Sending to ${targets.length === 1 ? 'chat' : `${targets.length} chats`}...`;
-        progressPct.textContent = files.length > 0 ? '0%' : '50%';
-        progressFill.style.width = files.length > 0 ? '6%' : '50%';
+        setShareSendingLocked(true);
+        const firstVideo = files.some((f) => f.isVideo);
+        if (progressText) {
+            progressText.textContent = files.length > 0
+                ? (firstVideo ? 'Preparing video...' : `Preparing ${files.length} file${files.length > 1 ? 's' : ''}...`)
+                : `Sending to ${targets.length === 1 ? 'chat' : `${targets.length} chats`}...`;
+        }
+        if (progressPct) progressPct.textContent = files.length > 0 ? '0%' : '50%';
+        if (progressFill) progressFill.style.width = files.length > 0 ? '6%' : '50%';
 
-        const totalUnits = Math.max(1, targets.length * Math.max(1, files.length));
-        let completedUnits = 0;
+        const totalFiles = Math.max(1, files.length);
 
         try {
-            for (let tIdx = 0; tIdx < targets.length; tIdx++) {
-                const destChatId = targets[tIdx];
-                if (files.length > 0) {
-                    for (let i = 0; i < files.length; i++) {
-                        const item = files[i];
-                        const itemCaption = i === 0 ? combinedText : '';
+            if (files.length > 0) {
+                for (let i = 0; i < files.length; i++) {
+                    const item = files[i];
+                    const itemCaption = i === 0 ? combinedText : '';
+                    const stageNoun = item.isVideo ? 'video' : (item.isImage ? 'photo' : 'file');
+                    if (progressText) {
                         progressText.textContent = files.length > 1
-                            ? `Uploading ${i + 1}/${files.length}: ${item.name}`
-                            : `Uploading ${item.name}...`;
-                        if (sendBtn) sendBtn.textContent = `Sending...`;
-                        await sendStagedAttachmentMessage(item, {
-                            destChatId,
-                            captionText: itemCaption,
-                            onProgress: (pct, statusLabel, barPct) => {
-                                const rawPct = typeof barPct === 'number' ? barPct : (typeof pct === 'number' ? pct : 0);
-                                const overall = Math.min(100, Math.round(((completedUnits + rawPct / 100) / totalUnits) * 100));
-                                progressPct.textContent = `${overall}%`;
-                                progressFill.style.width = `${Math.max(4, overall)}%`;
-                                if (sendBtn) sendBtn.textContent = `Sending ${overall}%`;
-                                if (statusLabel) progressText.textContent = statusLabel;
-                            }
-                        });
-                        completedUnits++;
+                            ? `Uploading ${stageNoun} ${i + 1}/${files.length}...`
+                            : `Uploading ${stageNoun}...`;
                     }
-                } else if (combinedText) {
-                    await sendSharedTextMessage(destChatId, combinedText);
-                    completedUnits++;
-                    const overall = Math.min(100, Math.round((completedUnits / totalUnits) * 100));
-                    progressPct.textContent = `${overall}%`;
-                    progressFill.style.width = `${overall}%`;
+                    await uploadAndBroadcastAttachment(item, targets, {
+                        captionText: itemCaption,
+                        onProgress: (pct, statusLabel, barPct) => {
+                            const rawPct = typeof barPct === 'number' ? barPct : (typeof pct === 'number' ? pct : 0);
+                            const overall = Math.min(100, Math.round(((i + rawPct / 100) / totalFiles) * 100));
+                            if (progressPct) progressPct.textContent = `${overall}%`;
+                            if (progressFill) progressFill.style.width = `${Math.max(4, overall)}%`;
+                            if (progressText) {
+                                progressText.textContent = statusLabel || `Uploading ${stageNoun}... ${overall}%`;
+                            }
+                        }
+                    });
                 }
+            } else if (combinedText) {
+                for (let tIdx = 0; tIdx < targets.length; tIdx++) {
+                    await sendSharedTextMessage(targets[tIdx], combinedText);
+                    const overall = Math.min(100, Math.round(((tIdx + 1) / targets.length) * 100));
+                    if (progressPct) progressPct.textContent = `${overall}%`;
+                    if (progressFill) progressFill.style.width = `${overall}%`;
+                }
+            } else {
+                throw new Error('Nothing to share.');
             }
 
-            progressPct.textContent = '100%';
-            progressFill.style.width = '100%';
+            if (progressPct) progressPct.textContent = '100%';
+            if (progressFill) progressFill.style.width = '100%';
+            if (progressText) progressText.textContent = 'Sending...';
             try { window.Orion?.native?.haptics?.impact?.('Light'); } catch (_) {}
 
             const singleTarget = targets.length === 1 ? targets[0] : null;
@@ -20098,6 +20212,7 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
                 : '';
 
             shareState.isSending = false;
+            setShareSendingLocked(false);
             closeShareModal(true);
 
             if (singleTarget) {
@@ -20105,15 +20220,17 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
                     await openChat(singleTarget, singleTitle);
                     scrollMessagesToBottom({ force: true, smooth: false });
                 } catch (_) {}
-                showNotification(`Shared to ${singleTitle}`, 'success');
+                showNotification(`Sent to ${singleTitle}`, 'success');
             } else {
-                showNotification(`Shared to ${targets.length} chats`, 'success');
+                showNotification(`Sent to ${targets.length} chats`, 'success');
             }
         } catch (err) {
-            console.error('[SHARE] Failed to send shared payload:', err);
-            showNotification(err?.message ? `Share failed: ${err.message}` : 'Could not send shared content.', 'error');
+            console.warn('[Orion Share] Send failed:', err);
+            const reason = err?.message || 'Unexpected error';
+            const noun = firstVideo ? 'video' : (files.length > 0 ? 'file' : 'message');
+            showNotification(`Couldn't send ${noun}: ${reason}`, 'error');
             shareState.isSending = false;
-            progressWrap.classList.remove('is-active');
+            setShareSendingLocked(false);
             renderSelectedChipsAndButton();
         }
     }
@@ -20122,8 +20239,7 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
         if (!shareState.pendingPayload) return;
 
         const overlay = ensureShareModal();
-        const progressWrap = overlay.querySelector('#orion-share-progress-wrap');
-        if (progressWrap) progressWrap.classList.remove('is-active');
+        setShareSendingLocked(false);
         renderSharePreview();
         renderSelectedChipsAndButton();
         overlay.classList.add('is-open');
@@ -20158,11 +20274,36 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
         if (typeof rawPayload === 'string') {
             try { parsed = JSON.parse(rawPayload); } catch (_) { return; }
         }
-        const text = typeof parsed.text === 'string' ? parsed.text.trim() : '';
-        const files = await materializeSharedFiles(parsed.files || []);
-        if (!text && files.length === 0) return;
+        // Support both MainActivity.java bridge ({ text, files }) AND @capgo/capacitor-share-target ({ title, texts[], files })
+        const textsList = Array.isArray(parsed.texts) ? parsed.texts.filter((t) => typeof t === 'string' && t.trim()) : [];
+        const text = typeof parsed.text === 'string' && parsed.text.trim()
+            ? parsed.text.trim()
+            : textsList.join('\n').trim();
+        const rawFiles = Array.isArray(parsed.files) ? parsed.files : [];
+        const files = await materializeSharedFiles(rawFiles);
+        if (!text && files.length === 0) {
+            if (rawFiles.length > 0) {
+                console.warn('[Orion Share] Incoming share had files but none could be read:', rawFiles);
+                showNotification("Couldn't read shared video/file from Android.", 'error');
+            }
+            return;
+        }
 
-        clearPendingShareState();
+        // Revoke any previous preview blob URLs WITHOUT clearing the native share intent early
+        if (shareState.waitTimer) {
+            clearInterval(shareState.waitTimer);
+            shareState.waitTimer = null;
+        }
+        if (shareState.pendingPayload?.files) {
+            for (const f of shareState.pendingPayload.files) {
+                if (f.previewUrl && f.previewUrl.startsWith('blob:')) {
+                    try { URL.revokeObjectURL(f.previewUrl); } catch (_) {}
+                }
+            }
+        }
+        shareState.selectedChatIds.clear();
+        shareState.isSending = false;
+        shareState.filterText = '';
         shareState.pendingPayload = {
             id: parsed.id || `share_${Date.now()}`,
             text,

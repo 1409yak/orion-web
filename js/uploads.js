@@ -1380,12 +1380,14 @@ export async function sendStagedAttachmentMessage(stagedItem, { destChatId = ori
         return;
     }
     if (file.size > window.getUserMaxUploadBytes()) {
-        showNotification(window.getUploadLimitErrorMessage(undefined, 'File'), "error");
-        return;
+        const limitMsg = window.getUploadLimitErrorMessage(undefined, 'File');
+        showNotification(limitMsg, "error");
+        throw new Error(limitMsg);
     }
     if (typeof window.isOrionOnline === 'function' && !window.isOrionOnline()) {
-        showNotification("You're offline — reconnect to upload attachments", "error");
-        return;
+        const offlineMsg = "You're offline — reconnect to upload attachments";
+        showNotification(offlineMsg, "error");
+        throw new Error(offlineMsg);
     }
 
     const initialKind = stagedItem?.kind || detectChatUploadMediaKind(file);
@@ -1455,7 +1457,7 @@ export async function sendStagedAttachmentMessage(stagedItem, { destChatId = ori
         if (!msgBasePath) throw new Error('Cannot determine message path for media upload.');
         const msgRef = push(ref(db, msgBasePath));
         const msgId = msgRef.key;
-        const senderName = document.getElementById('current-user-name')?.innerText || auth.currentUser?.displayName || "User";
+        const senderName = (typeof window.getCurrentUserDisplayName === 'function' ? window.getCurrentUserDisplayName() : '') || document.getElementById('current-user-name')?.innerText || auth.currentUser?.displayName || "User";
         let identityName = senderName;
         if (!isBugReportsDest && !isSavedDest) {
             try {
@@ -1762,6 +1764,251 @@ export async function sendStagedAttachmentMessage(stagedItem, { destChatId = ori
         clearTimeout(revealTimer);
         removeUploadProgressBubble(uploadBubbleEl);
     }
+}
+
+async function extractVideoMetadataAndPoster(previewUrl) {
+    if (!previewUrl) return { w: 0, h: 0, d: 0, dataUrl: null, blob: null };
+    try {
+        return await new Promise((resolve) => {
+            let done = false;
+            const v = document.createElement('video');
+            v.muted = true;
+            v.playsInline = true;
+            v.preload = 'metadata';
+            const cleanup = () => {
+                try { v.pause(); v.removeAttribute('src'); v.load(); } catch (_) {}
+            };
+            const tid = setTimeout(() => {
+                if (done) return;
+                done = true;
+                const w = v.videoWidth || 0;
+                const h = v.videoHeight || 0;
+                const d = Number.isFinite(v.duration) ? v.duration : 0;
+                cleanup();
+                resolve({ w, h, d, dataUrl: null, blob: null });
+            }, 4500);
+            const captureFrame = () => {
+                if (done) return;
+                done = true;
+                clearTimeout(tid);
+                const w = v.videoWidth || 0;
+                const h = v.videoHeight || 0;
+                const d = Number.isFinite(v.duration) ? v.duration : 0;
+                if (w <= 0 || h <= 0) {
+                    cleanup();
+                    resolve({ w, h, d, dataUrl: null, blob: null });
+                    return;
+                }
+                try {
+                    const exportAt = (maxW, q) => {
+                        const scale = Math.min(1, maxW / w);
+                        const cw = Math.max(1, Math.round(w * scale));
+                        const ch = Math.max(1, Math.round(h * scale));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = cw;
+                        canvas.height = ch;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(v, 0, 0, cw, ch);
+                        let url = canvas.toDataURL('image/webp', q);
+                        if (!url || !url.startsWith('data:image/webp')) {
+                            url = canvas.toDataURL('image/jpeg', q);
+                        }
+                        return { canvas, url };
+                    };
+                    let { canvas, url } = exportAt(480, 0.72);
+                    if (url && url.length > 29500) ({ canvas, url } = exportAt(360, 0.60));
+                    if (url && url.length > 29500) ({ canvas, url } = exportAt(280, 0.50));
+                    const safeUrl = (url && url.length <= 29500) ? url : null;
+                    cleanup();
+                    if (canvas.toBlob) {
+                        canvas.toBlob((b) => resolve({ w, h, d, dataUrl: safeUrl, blob: b || null }), 'image/webp', 0.72);
+                    } else {
+                        resolve({ w, h, d, dataUrl: safeUrl, blob: null });
+                    }
+                } catch (_) {
+                    cleanup();
+                    resolve({ w, h, d, dataUrl: null, blob: null });
+                }
+            };
+            v.onloadeddata = () => {
+                try {
+                    const dur = Number(v.duration || 0);
+                    const seekTo = (Number.isFinite(dur) && dur > 0.25) ? 0.15 : 0;
+                    if (seekTo > 0) {
+                        v.onseeked = captureFrame;
+                        v.currentTime = seekTo;
+                    } else {
+                        captureFrame();
+                    }
+                } catch (_) {
+                    captureFrame();
+                }
+            };
+            v.onerror = () => {
+                if (done) return;
+                done = true;
+                clearTimeout(tid);
+                cleanup();
+                resolve({ w: 0, h: 0, d: 0, dataUrl: null, blob: null });
+            };
+            v.src = previewUrl;
+        });
+    } catch (_) {
+        return { w: 0, h: 0, d: 0, dataUrl: null, blob: null };
+    }
+}
+
+/**
+ * Uploads a shared attachment ONCE and posts the resulting message payload to one or more chats.
+ * Ensures videos are never compressed via image WebP resizing and poster failure never aborts upload.
+ */
+export async function uploadAndBroadcastAttachment(stagedItem, destChatIds, { captionText = '', onProgress = null } = {}) {
+    const file = stagedItem?.file || stagedItem;
+    const targets = Array.isArray(destChatIds) ? destChatIds.filter(Boolean) : [];
+    if (!file) throw new Error('Shared file is missing.');
+    if (targets.length === 0) throw new Error('Please select at least one chat.');
+    if (file.size === 0) throw new Error(`File "${file.name || 'file'}" is empty (0 bytes).`);
+    if (file.size > window.getUserMaxUploadBytes()) {
+        throw new Error(window.getUploadLimitErrorMessage(undefined, 'File'));
+    }
+    if (typeof window.isOrionOnline === 'function' && !window.isOrionOnline()) {
+        throw new Error("You're offline — reconnect to upload attachments");
+    }
+
+    let selectedFile = file;
+    const isHeic = Boolean(
+        file.type === 'image/heic' ||
+        file.type === 'image/heif' ||
+        /\.(heic|heif)$/i.test(file.name || '')
+    );
+    if (isHeic && typeof heic2any === 'function') {
+        try {
+            await new Promise(r => setTimeout(r, 0));
+            const convertedBlob = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.95 });
+            const singleBlob = Array.isArray(convertedBlob) ? convertedBlob[0] : convertedBlob;
+            const convertedName = (file.name || 'photo.heic').replace(/\.(heic|heif)$/i, '.jpg');
+            selectedFile = new File([singleBlob], convertedName, { type: 'image/jpeg', lastModified: Date.now() });
+        } catch (heicErr) {
+            console.warn('[UPLOAD] HEIC conversion skipped:', heicErr);
+            selectedFile = file;
+        }
+    }
+
+    const finalKind = detectChatUploadMediaKind(selectedFile);
+    const { isImage, isVideo, isOtherFile } = finalKind;
+
+    // Upload ONCE regardless of how many destination chats are selected
+    const driveUrl = await uploadMediaToDrive(selectedFile, 'chat', (pct, statusLabel = null, barPctOverride = null) => {
+        if (typeof onProgress === 'function') {
+            try { onProgress(pct, statusLabel, barPctOverride); } catch (_) {}
+        }
+    });
+
+    let mediaWidth = 0;
+    let mediaHeight = 0;
+    let videoDuration = 0;
+    let posterDataUrl = null;
+    let capturedPosterBlob = null;
+
+    if ((isImage || isVideo) && stagedItem?.previewUrl) {
+        try {
+            if (isImage) {
+                const dims = await new Promise((resolve) => {
+                    const tmp = new Image();
+                    tmp.onload = () => resolve({ w: tmp.naturalWidth || 0, h: tmp.naturalHeight || 0 });
+                    tmp.onerror = () => resolve({ w: 0, h: 0 });
+                    tmp.src = stagedItem.previewUrl;
+                });
+                mediaWidth = dims.w;
+                mediaHeight = dims.h;
+            } else if (isVideo) {
+                const meta = await extractVideoMetadataAndPoster(stagedItem.previewUrl);
+                mediaWidth = meta.w;
+                mediaHeight = meta.h;
+                videoDuration = Math.round(Number(meta.d || 0) * 10) / 10;
+                posterDataUrl = meta.dataUrl || null;
+                capturedPosterBlob = meta.blob || null;
+            }
+        } catch (metaErr) {
+            console.warn('[UPLOAD] Metadata/poster extraction skipped:', metaErr);
+        }
+    }
+
+    if (isVideo && capturedPosterBlob && window.Orion?.mediaCache?.poster?.putBlob) {
+        try {
+            const directVidKey = window.toDirectDriveVideoUrl(driveUrl);
+            window.Orion.mediaCache.poster.putBlob(directVidKey, capturedPosterBlob);
+        } catch (_) {}
+    }
+
+    const myUid = auth.currentUser?.uid;
+    if (!myUid) throw new Error('Not signed in.');
+    const senderName = (typeof window.getCurrentUserDisplayName === 'function' ? window.getCurrentUserDisplayName() : '') || 'User';
+    const cleanCaption = String(captionText || '').trim();
+    const uploadedFileId = isOtherFile ? (window.extractDriveFileId(driveUrl) || '') : '';
+    const directFileUrl = (isOtherFile && uploadedFileId)
+        ? `https://drive.google.com/uc?export=download&id=${uploadedFileId}`
+        : driveUrl;
+
+    for (const destChatId of targets) {
+        const isBugReportsDest = destChatId === BUG_REPORTS_CHANNEL_ID;
+        const isSavedDest = isSavedMessagesChatId(destChatId);
+        const msgBasePath = getChatMessagesBasePath(destChatId);
+        if (!msgBasePath) throw new Error('Cannot determine message path for destination chat.');
+
+        let identityName = senderName;
+        if (!isBugReportsDest && !isSavedDest) {
+            try {
+                const chatSnap = await get(ref(db, `chats/${destChatId}`));
+                const chatData = chatSnap.val();
+                if (chatData?.isChannel) identityName = chatData.title || senderName;
+            } catch (_) {}
+        }
+
+        const localTimestamp = typeof window.getServerTime === 'function' ? window.getServerTime() : Date.now();
+        const msgRef = push(ref(db, msgBasePath));
+        const msgPayload = {
+            sender: myUid,
+            sender_id: myUid,
+            sender_name: identityName,
+            text: cleanCaption,
+            imageUrl: isImage ? driveUrl : null,
+            videoUrl: isVideo ? driveUrl : null,
+            timestamp: localTimestamp,
+            createdAt: serverTimestamp()
+        };
+        if (mediaWidth > 0 && mediaHeight > 0) {
+            msgPayload.mediaWidth = mediaWidth;
+            msgPayload.mediaHeight = mediaHeight;
+        }
+        if (isVideo && videoDuration > 0) msgPayload.videoDuration = videoDuration;
+        if (isVideo && posterDataUrl) msgPayload.posterDataUrl = posterDataUrl;
+        if (isOtherFile) {
+            msgPayload.type = 'file';
+            msgPayload.fileUrl = directFileUrl;
+            msgPayload.fileId = uploadedFileId;
+            msgPayload.fileName = selectedFile.name || 'File';
+            msgPayload.fileSize = Number(selectedFile.size || 0);
+            msgPayload.mimeType = selectedFile.type || 'application/octet-stream';
+        }
+        await update(msgRef, msgPayload);
+
+        if (!isBugReportsDest && !isSavedDest) {
+            const mediaSummary = isImage ? "Sent an image" : (isVideo ? "Sent a video" : "Sent a file");
+            const cleanCaptionPreview = cleanCaption
+                ? (typeof window.formatChatPreviewText === 'function' ? window.formatChatPreviewText(cleanCaption) : cleanCaption)
+                : '';
+            const lastMsgText = cleanCaptionPreview
+                ? `${isImage ? '[Photo]' : (isVideo ? '[Video]' : '[File]')} ${cleanCaptionPreview.length > 80 ? cleanCaptionPreview.slice(0, 77) + '...' : cleanCaptionPreview}`
+                : mediaSummary;
+            await update(ref(db, `chats/${destChatId}`), {
+                last_message: lastMsgText,
+                timestamp: localTimestamp
+            }).catch(() => {});
+        }
+    }
+
+    return { driveUrl, kind: finalKind };
 }
 
 async function handleMediaUpload(file, sourceLabel = 'File') {
