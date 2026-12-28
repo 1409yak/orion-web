@@ -1,9 +1,9 @@
 {
-  "version": "2.0.143",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.143/bundle.zip",
-  "checksum": "58568911e526221fea0aefd9bb99f73b911d8474255cc34c124442dd3de9ac08",
+  "version": "2.0.144",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.144/bundle.zip",
+  "checksum": "2526206a8dcc37bbc3d1af9703dc9b176654a8676aae5c3f3a0aea957db93fa5",
   "postToUpdates": false,
-  "notes": "Orion Chat v2.0.143 (Silent OTA): Fixed ReferenceError: getSavedMessagesChatId is not defined in app.js (replaced with imported SAVED_MESSAGES_CHAT_ID), expanded DM peer UID parsing for dm_-prefixed and explicit peer fields, added handle/username filtering in Share search, and wrapped recipient building and rendering in try/catch with inline red error reporting.",
+  "notes": "Orion Chat v2.0.144 (Silent OTA): Upgraded Orion master vector logo (star + orbital arc + Orion's Belt), added dedicated Dark/Emerald/Crimson preview SVGs, upgraded boot star geometry, and regenerated crisp orion.png fallback.",
   "apkVersion": "2.0.125",
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.125/Orion-v2.0.125.apk",
   "androidApk": {

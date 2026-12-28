@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="512" height="512" role="img" aria-label="Orion">
+  <defs>
+    <!-- Deep celestial badge gradient (readable on both light & dark themes) -->
+    <radialGradient id="orionBg" cx="50%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#1e1b4b"/>
+      <stop offset="52%" stop-color="#0f1123"/>
+      <stop offset="100%" stop-color="#08090e"/>
+    </radialGradient>
+
+    <!-- Soft ambient starlight aura inside the badge -->
+    <radialGradient id="orionAura" cx="48%" cy="44%" r="42%">
+      <stop offset="0%" stop-color="#7c5cff" stop-opacity="0.42"/>
+      <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Subtle metallic/glass badge rim -->
+    <linearGradient id="orionRim" x1="12" y1="8" x2="96" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#c4b5fd" stop-opacity="0.55"/>
+      <stop offset="48%" stop-color="#7c5cff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.5"/>
+    </linearGradient>
+
+    <!-- Sweeping orbital crescent arc gradient -->
+    <linearGradient id="orionOrbitGrad" x1="24" y1="74" x2="84" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7c5cff" stop-opacity="0.15"/>
+      <stop offset="35%" stop-color="#7c5cff"/>
+      <stop offset="76%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#f8fafc"/>
+    </linearGradient>
+
+    <!-- Primary 4-pointed Orion star gradient -->
+    <linearGradient id="orionStarGrad" x1="36" y1="29" x2="67" y2="63" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="46%" stop-color="#ddd6fe"/>
+      <stop offset="78%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+
+    <!-- Companion spark gradient -->
+    <linearGradient id="orionSparkGrad" x1="65" y1="30" x2="73" y2="39" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#7dd3fc"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded circular celestial badge -->
+  <circle cx="54" cy="54" r="50" fill="url(#orionBg)"/>
+  <circle cx="54" cy="54" r="46" fill="url(#orionAura)"/>
+  <circle cx="54" cy="54" r="49" fill="none" stroke="url(#orionRim)" stroke-width="1.5"/>
+
+  <!-- Master Orion Emblem (strictly inside 21..87 adaptive-icon safe zone) -->
+  <g id="orion-emblem">
+    <!-- Subtle full orbital guide ring -->
+    <circle cx="54" cy="54" r="30" fill="none" stroke="#c4b5fd" stroke-opacity="0.2" stroke-width="1.6"/>
+
+    <!-- Bold sweeping orbital arc cradling Orion's Belt -->
+    <path
+      d="M 30.36 72.47 A 30 30 0 1 1 79.44 69.90"
+      fill="none"
+      stroke="url(#orionOrbitGrad)"
+      stroke-width="3.6"
+      stroke-linecap="round"/>
+
+    <!-- Subtle constellation link across Orion's Belt -->
+    <path
+      d="M 40 72.5 L 53 70 L 66 67.5"
+      fill="none"
+      stroke="#c4b5fd"
+      stroke-opacity="0.45"
+      stroke-width="1.4"
+      stroke-linecap="round"/>
+
+    <!-- Primary 4-pointed curved Orion starlight emblem -->
+    <path
+      d="M 51.5 29 C 52.8 39.2 58.8 45.2 69 46.5 C 58.8 47.8 52.8 53.8 51.5 64 C 50.2 53.8 44.2 47.8 34 46.5 C 44.2 45.2 50.2 39.2 51.5 29 Z"
+      fill="url(#orionStarGrad)"/>
+
+    <!-- Companion upper-right twinkle star -->
+    <path
+      d="M 69 30.2 C 69.5 32.8 70.7 34 73.3 34.5 C 70.7 35 69.5 36.2 69 38.8 C 68.5 36.2 67.3 35 64.7 34.5 C 67.3 34 68.5 32.8 69 30.2 Z"
+      fill="url(#orionSparkGrad)"/>
+
+    <!-- Orion's Belt (three diagonal stars) -->
+    <circle cx="40" cy="72.5" r="3.1" fill="#e0e7ff"/>
+    <circle cx="53" cy="70" r="2.7" fill="#7dd3fc"/>
+    <circle cx="66" cy="67.5" r="3.1" fill="#c4b5fd"/>
+  </g>
+</svg>

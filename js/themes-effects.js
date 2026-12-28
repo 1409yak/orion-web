@@ -2232,16 +2232,16 @@ async function renderAppIconSwitcher(sectionEl, gridEl) {
         } catch (_) {}
 
         const options = [
-            { id: 'Default', label: 'Default', cls: 'is-default' },
-            { id: 'Dark', label: 'Dark', cls: 'is-dark' },
-            { id: 'Emerald', label: 'Emerald', cls: 'is-emerald' },
-            { id: 'Crimson', label: 'Crimson', cls: 'is-crimson' }
+            { id: 'Default', label: 'Default', cls: 'is-default', src: 'assets/brand/orion-logo.svg' },
+            { id: 'Dark', label: 'Dark', cls: 'is-dark', src: 'assets/brand/orion-logo-dark.svg' },
+            { id: 'Emerald', label: 'Emerald', cls: 'is-emerald', src: 'assets/brand/orion-logo-emerald.svg' },
+            { id: 'Crimson', label: 'Crimson', cls: 'is-crimson', src: 'assets/brand/orion-logo-crimson.svg' }
         ];
         sectionEl.style.display = '';
         gridEl.innerHTML = options.map((opt) => `
             <button type="button" class="orion-app-icon-card${activeIcon === opt.id ? ' is-active' : ''}" data-icon-id="${opt.id}" aria-pressed="${activeIcon === opt.id ? 'true' : 'false'}">
                 <span class="icon-check" aria-hidden="true">✓</span>
-                <span class="orion-app-icon-thumb ${opt.cls}"><img src="orion.png" alt=""></span>
+                <span class="orion-app-icon-thumb ${opt.cls}"><img src="${opt.src}" alt=""></span>
                 <span>${opt.label}</span>
             </button>
         `).join('');

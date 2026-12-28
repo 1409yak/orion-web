@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="512" height="512" role="img" aria-label="Orion Monochrome">
+  <!-- Pure #FFFFFF flat silhouette on transparent background.
+       ZERO gradients, ZERO blurs/shadows, strictly inside 21..87 adaptive safe zone.
+       Designed for Android 13+ <monochrome>, One UI Color Palette & Samsung Good Lock Theme Park. -->
+
+  <!-- Bold sweeping orbital arc cradling Orion's Belt -->
+  <path
+    d="M 30.36 72.47 A 30 30 0 1 1 79.44 69.90"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="4.6"
+    stroke-linecap="round"/>
+
+  <!-- Primary 4-pointed curved Orion starlight emblem -->
+  <path
+    d="M 51.5 29 C 52.8 39.2 58.8 45.2 69 46.5 C 58.8 47.8 52.8 53.8 51.5 64 C 50.2 53.8 44.2 47.8 34 46.5 C 44.2 45.2 50.2 39.2 51.5 29 Z"
+    fill="#FFFFFF"/>
+
+  <!-- Companion upper-right twinkle star -->
+  <path
+    d="M 69 30.2 C 69.5 32.8 70.7 34 73.3 34.5 C 70.7 35 69.5 36.2 69 38.8 C 68.5 36.2 67.3 35 64.7 34.5 C 67.3 34 68.5 32.8 69 30.2 Z"
+    fill="#FFFFFF"/>
+
+  <!-- Orion's Belt (three bold diagonal stars with clean negative space) -->
+  <circle cx="40" cy="72.5" r="3.4" fill="#FFFFFF"/>
+  <circle cx="53" cy="70" r="2.9" fill="#FFFFFF"/>
+  <circle cx="66" cy="67.5" r="3.4" fill="#FFFFFF"/>
+</svg>

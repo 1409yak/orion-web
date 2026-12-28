@@ -7951,7 +7951,7 @@ body.theme-hacker .sent .msg-bubble { /* Keep existing */
 /* Empty state before a chat is opened */
 #messages-container:empty { display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 14px; text-align: center; }
 
-#messages-container:empty::before { content: ""; width: 84px; height: 84px; background: url("orion.png") center/contain no-repeat; opacity: .85; filter: drop-shadow(0 8px 24px rgba(112,0,255,.5)); }
+#messages-container:empty::before { content: ""; width: 84px; height: 84px; background: url("assets/brand/orion-logo.svg") center/contain no-repeat; opacity: .9; filter: drop-shadow(0 8px 24px rgba(112,0,255,.5)); }
 
 #messages-container:empty::after { content: "Pick a conversation or add a friend to start chatting"; max-width: 260px; font-size: 14px; line-height: 1.5; color: rgba(255,255,255,.6); }
 
@@ -33302,25 +33302,22 @@ body.orion-beta .reaction-sticker-img {
     overflow: hidden;
 }
 .orion-app-icon-thumb img {
-    width: 34px;
-    height: 34px;
+    width: 46px;
+    height: 46px;
     object-fit: contain;
 }
 .orion-app-icon-thumb.is-default {
-    background: linear-gradient(135deg, #2e1065, #7c3aed);
+    background: radial-gradient(circle at 50% 30%, #1e1b4b, #08090e);
 }
 .orion-app-icon-thumb.is-dark {
-    background: linear-gradient(135deg, #09090d, #272733);
+    background: radial-gradient(circle at 50% 30%, #27273a, #050507);
 }
-.orion-app-icon-thumb.is-dark img { filter: grayscale(1) brightness(1.1); }
 .orion-app-icon-thumb.is-emerald {
-    background: linear-gradient(135deg, #042620, #059669);
+    background: radial-gradient(circle at 50% 30%, #065f46, #021410);
 }
-.orion-app-icon-thumb.is-emerald img { filter: hue-rotate(95deg) saturate(1.2); }
 .orion-app-icon-thumb.is-crimson {
-    background: linear-gradient(135deg, #260810, #be123c);
+    background: radial-gradient(circle at 50% 30%, #881337, #140308);
 }
-.orion-app-icon-thumb.is-crimson img { filter: hue-rotate(255deg) saturate(1.25); }
 
 /* Speech-to-Text Dictation Pill */
 .orion-dictation-pill {
