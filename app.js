@@ -1162,6 +1162,19 @@ async function setupCapacitorPushNotifications(uid) {
         await PushNotifications.removeAllListeners();
 
         // Registration success: FCM / APNS token received
+        const getOrionDeviceKey = () => {
+            try {
+                let id = localStorage.getItem('orion_device_id');
+                if (!id) {
+                    id = 'dev_' + Math.random().toString(36).slice(2, 12) + '_' + Date.now().toString(36);
+                    localStorage.setItem('orion_device_id', id);
+                }
+                return id.replace(/[^a-zA-Z0-9_-]/g, '_');
+            } catch (_) {
+                return 'default_device';
+            }
+        };
+
         await PushNotifications.addListener('registration', async (token) => {
             console.log('Capacitor Push registration success! Token:', token.value);
             if (token?.value) {
@@ -1169,14 +1182,14 @@ async function setupCapacitorPushNotifications(uid) {
             }
             if (uid && token?.value) {
                 try {
-                    const tokenClean = token.value.replace(/[.#$[\]]/g, '_');
+                    const deviceKey = getOrionDeviceKey();
                     const updates = {};
                     updates[`users/${uid}/fcmToken`] = token.value;
-                    updates[`users/${uid}/fcmTokens/${tokenClean}`] = true;
+                    updates[`users/${uid}/fcmTokens/${deviceKey}`] = token.value;
                     await update(ref(db), updates);
                     window.__orionFcmTokenSaved = true;
 
-                    console.log('Successfully saved native FCM token to Firebase for user:', uid);
+                    console.log('Successfully saved native FCM token to Firebase for user:', uid, 'device:', deviceKey);
                 } catch (err) {
                     window.__orionFcmTokenSaved = false;
                     console.error('Failed to save native FCM token to Firebase:', err);
@@ -1201,13 +1214,13 @@ async function setupCapacitorPushNotifications(uid) {
                     const tok = String(tokRes?.token || '').trim();
                     if (tok) {
                         window.__orionLastFcmToken = tok;
-                        const tokenClean = tok.replace(/[.#$[\]]/g, '_');
+                        const deviceKey = getOrionDeviceKey();
                         const updates = {};
                         updates[`users/${uid}/fcmToken`] = tok;
-                        updates[`users/${uid}/fcmTokens/${tokenClean}`] = true;
+                        updates[`users/${uid}/fcmTokens/${deviceKey}`] = tok;
                         await update(ref(db), updates);
                         window.__orionFcmTokenSaved = true;
-                        console.log('[FCM] Native fallback synced token for user:', uid);
+                        console.log('[FCM] Native fallback synced token for user:', uid, 'device:', deviceKey);
                     }
                 } catch (err) {
                     console.warn('[FCM] Native fallback token sync failed:', err);
@@ -1338,6 +1351,13 @@ async function maybeDispatchNativeChatNotification({ chatId, msgId = null, msgDa
     if (!ln || !ln.isAvailable() || !chatId) return false;
     if (isSavedMessagesChatId(chatId)) return false;
 
+    const isGame = Boolean(isGameStart || msgData?.gameInvite || msgData?.isGameInvite || msgData?.type === 'game_invite');
+    // On native Android, FCM + OrionMessagingService owns all incoming chat message notifications.
+    // Never schedule a duplicate plain star-icon LocalNotification for ordinary chat messages!
+    if (window.Capacitor?.isNativePlatform?.() && !isGame) {
+        return false;
+    }
+
     const myUid = auth?.currentUser?.uid;
     const msgSenderUid = msgData ? (msgData.sender_id || msgData.sender || msgData.senderId || '') : '';
     if (msgSenderUid && window.Orion?.isUserBlocked?.(msgSenderUid)) return false;
@@ -1345,7 +1365,6 @@ async function maybeDispatchNativeChatNotification({ chatId, msgId = null, msgDa
     if (msgData && myUid && msgSenderUid === myUid) return false;
 
     const prefs = getNativeNotifPrefs();
-    const isGame = Boolean(isGameStart || msgData?.gameInvite || msgData?.isGameInvite || msgData?.type === 'game_invite');
     if (isGame && prefs.gameAlerts === false) return false;
     if (!isGame && prefs.messageAlerts === false) return false;
 
@@ -3422,10 +3441,14 @@ async function sendPushNotification(recipientFcmToken, senderName, messageText, 
         const chatObj = resolvedChatId
             ? (allChatsStore.get(resolvedChatId) || (resolvedChatId === orionState.currentChatId ? orionState.currentChatData : null))
             : null;
-        const resolvedChatTitle = extraData.chatTitle || chatObj?.name || chatObj?.title || chatObj?.groupName || '';
         const resolvedIsDm = typeof extraData.isDm === 'boolean'
             ? extraData.isDm
-            : (chatObj ? !(chatObj.isGroup || chatObj.isChannel || chatObj.type === 'channel' || isSystemChannelId(resolvedChatId)) : (!resolvedChatTitle && resolvedChatId.includes('_') && !/^group_|^channel_/i.test(resolvedChatId)));
+            : (chatObj ? !(chatObj.isGroup || chatObj.isChannel || chatObj.type === 'channel' || isSystemChannelId(resolvedChatId)) : (!extraData.chatTitle && resolvedChatId.includes('_') && !/^group_|^channel_/i.test(resolvedChatId)));
+        // For 1-on-1 DMs, NEVER pass the sender's local chat header name (which is the recipient's old/stale name) as chatTitle.
+        const safeSenderName = String(senderName || 'New Message').trim() || 'New Message';
+        const resolvedChatTitle = resolvedIsDm
+            ? safeSenderName
+            : (extraData.chatTitle || chatObj?.name || chatObj?.title || chatObj?.groupName || safeSenderName);
         console.log(`[FCM Worker] Dispatching push notification to token via ${CLOUDFLARE_FCM_WORKER_URL}...`);
         const fcmHeaders = { 'Content-Type': 'application/json' };
         try {
@@ -3438,9 +3461,10 @@ async function sendPushNotification(recipientFcmToken, senderName, messageText, 
             body: JSON.stringify({
                 recipientFcmToken: recipientFcmToken,
                 recipientUid: extraData.recipientUid || '',
-                senderName: senderName || 'New Message',
+                senderName: safeSenderName,
                 chatTitle: resolvedChatTitle,
                 isDm: resolvedIsDm,
+                messageId: extraData.messageId || '',
                 messageText: messageText || '',
                 rawText: extraData.rawText || messageText || '',
                 replyToSenderId: extraData.replyToSenderId || '',
