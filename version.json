@@ -1,9 +1,9 @@
 {
-  "version": "2.0.151",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.151/bundle.zip",
-  "checksum": "536039b30527561925af5c0af0fe02b528b7f3e2098dfb73580308085239bc01",
+  "version": "2.0.152",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.152/bundle.zip",
+  "checksum": "44fb9df19a693d9a9813ecb0c390cbec9dd525bc09d1413b82be0cca2a8a667b",
   "postToUpdates": false,
-  "notes": "Silent OTA: eliminate duplicate LocalNotifications on native Android, device-keyed FCM tokens, fix DM chatTitle sending recipient stale name, and keep admin diagnostics reactive.",
+  "notes": "Silent OTA: added private Summarize Chat (Catch Me Up) powered by Cloudflare Workers AI.",
   "apkVersion": "2.0.149",
   "apkVersionCode": 20024,
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.149/Orion-v2.0.149.apk",

@@ -8401,6 +8401,7 @@ async function openChat(chatId, title) {
     if (chatId && window.OrionNative?.isAvailable?.('clearConversationNotification')) {
         window.OrionNative.clearConversationNotification({ chatId }).catch(() => {});
     }
+    try { window.OrionSummarize?.onChatOpened?.(chatId, title); } catch (_) {}
     if (window._orionDictationActive && typeof window.stopOrionDictation === 'function') {
         window.stopOrionDictation();
     }

@@ -686,6 +686,9 @@
                         <span class="voice-btn-live-dot" style="display: none;" aria-hidden="true"></span>
                         <span class="voice-btn-count" style="display: none;">0</span>
                     </button>
+                    <button type="button" id="chat-summarize-btn" class="o2-header-icon-btn chat-header-tool-btn chat-summarize-header-btn" title="Summarize chat (Catch me up)" aria-label="Summarize chat" style="display: none;">
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"></path><path d="M19 3l.8 2.2L22 6l-2.2.8L19 9l-.8-2.2L16 6l2.2-.8L19 3z"></path></svg>
+                    </button>
                     <button type="button" id="chat-search-btn" class="o2-header-icon-btn chat-header-tool-btn desktop-header-only-btn" title="Search in chat (Ctrl+F)" aria-label="Search messages in this chat" style="display: none;">
                         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
                     </button>
@@ -704,6 +707,14 @@
             <div id="orion-offline-banner" class="orion-offline-banner" role="status" aria-live="polite" style="display: none;">
                 <span class="orion-offline-dot" aria-hidden="true"></span>
                 <span>Offline &mdash; reconnecting...</span>
+            </div>
+
+            <div id="orion-catchup-banner" class="orion-catchup-banner" style="display: none;" role="region" aria-label="Catch me up summary">
+                <button type="button" id="orion-catchup-trigger-btn" class="orion-catchup-pill">
+                    <span class="orion-catchup-sparkle" aria-hidden="true">✨</span>
+                    <span id="orion-catchup-label">Catch me up</span>
+                </button>
+                <button type="button" id="orion-catchup-dismiss-btn" class="orion-catchup-dismiss" aria-label="Dismiss catch me up banner" title="Dismiss">&times;</button>
             </div>
 
             <div id="voice-stage-panel" class="voice-stage-panel" style="display: none;" aria-label="Voice Stage">
@@ -1989,7 +2000,7 @@
                                         <div class="settings-about-title-row">
                                             <h3 class="settings-about-title">Orion Chat</h3>
                                             <span id="app-current-version" class="app-version-badge">v2.0.139</span>
-                                            <span id="account-tab-app-version" hidden>v2.0.151</span>
+                                            <span id="account-tab-app-version" hidden>v2.0.152</span>
                                         </div>
                                         <p class="settings-row-desc">Keep Orion Chat up to date with the latest performance enhancements, security fixes, and features over the air.</p>
                                     </div>
@@ -2742,6 +2753,37 @@
     <script src="js/monopoly-3d-tokens.js"></script>
     <script src="js/monopoly.js"></script>
     <script src="js/media-cache.js"></script>
+    <!-- Private Chat Summary ("Catch Me Up") Drawer -->
+    <div id="orion-summary-backdrop" class="orion-summary-backdrop" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="orion-summary-title">
+        <div id="orion-summary-drawer" class="orion-summary-drawer">
+            <div class="orion-summary-header">
+                <div class="orion-summary-header-left">
+                    <span class="orion-summary-badge-icon" aria-hidden="true">✨</span>
+                    <div>
+                        <div id="orion-summary-title" class="orion-summary-title">Catch Me Up</div>
+                        <div id="orion-summary-subtitle" class="orion-summary-subtitle">Private recap</div>
+                    </div>
+                </div>
+                <button type="button" id="orion-summary-close-btn" class="orion-summary-close" aria-label="Close summary">&times;</button>
+            </div>
+            <div id="orion-summary-scopes" class="orion-summary-scopes" role="tablist" aria-label="Summary range">
+                <button type="button" class="orion-summary-scope-pill" data-scope="unread" style="display: none;">Unread</button>
+                <button type="button" class="orion-summary-scope-pill is-active" data-scope="last25">Last 25</button>
+                <button type="button" class="orion-summary-scope-pill" data-scope="last50">Last 50</button>
+                <button type="button" class="orion-summary-scope-pill" data-scope="today">Today</button>
+            </div>
+            <div id="orion-summary-body" class="orion-summary-body"></div>
+            <div class="orion-summary-footer">
+                <span id="orion-summary-meta" class="orion-summary-meta">Private to you</span>
+                <div class="orion-summary-footer-actions">
+                    <button type="button" id="orion-summary-copy-btn" class="glass-btn-secondary orion-summary-action-btn" disabled>Copy</button>
+                    <button type="button" id="orion-summary-done-btn" class="glass-btn-primary orion-summary-action-btn">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="js/chat-summarize.js"></script>
     <script type="module" src="app.js"></script>
 </body>
 </html>
