@@ -174,12 +174,46 @@ function renderMessageNote(bodyEl, metaEl, copyBtn, text, isError = false) {
     activeSummaryTextForCopy = '';
 }
 
+function toCleanString(v) {
+    if (v === null || v === undefined) return '';
+    if (typeof v === 'string') {
+        const s = v.trim();
+        return s.includes('[object Object]') ? '' : s;
+    }
+    if (typeof v === 'number' || typeof v === 'boolean') return String(v);
+    if (Array.isArray(v)) return v.map(toCleanString).filter(Boolean).join(' ').trim();
+    if (typeof v === 'object') {
+        const preferred = v.text ?? v.summary ?? v.overview ?? v.content ?? v.tldr ?? v.message;
+        if (preferred !== undefined) return toCleanString(preferred);
+        return Object.values(v).map(toCleanString).filter(Boolean).join(' • ').trim();
+    }
+    return '';
+}
+
+function unwrapSummaryPayload(data) {
+    const src = (data?.summary && typeof data.summary === 'object') ? data.summary : (data || {});
+    const toList = (arr) => Array.isArray(arr) ? arr.map(toCleanString).filter(Boolean) : [];
+    return {
+        tldr: toCleanString(src.tldr ?? src.summary ?? src.overview),
+        keyPoints: toList(src.keyPoints ?? src.key_points),
+        mentionsForYou: toList(src.mentionsForYou ?? src.mentions_for_you),
+        linksOrPlans: toList(src.linksOrPlans ?? src.links_or_plans),
+        messageCount: Number(data?.messageCount ?? data?.count ?? 0) || 0,
+    };
+}
+
+function isValidCachedSummary(data) {
+    const unwrapped = unwrapSummaryPayload(data);
+    return Boolean(unwrapped.tldr && typeof unwrapped.tldr === 'string' && !unwrapped.tldr.includes('[object Object]'));
+}
+
 function renderSummary(bodyEl, metaEl, copyBtn, data) {
-    const tldr = String(data?.tldr || '').trim();
-    const keyPoints = Array.isArray(data?.keyPoints) ? data.keyPoints.filter(Boolean) : [];
-    const mentionsForYou = Array.isArray(data?.mentionsForYou) ? data.mentionsForYou.filter(Boolean) : [];
-    const linksOrPlans = Array.isArray(data?.linksOrPlans) ? data.linksOrPlans.filter(Boolean) : [];
-    const count = Number(data?.count || 0);
+    const parsed = unwrapSummaryPayload(data);
+    const tldr = parsed.tldr;
+    const keyPoints = parsed.keyPoints;
+    const mentionsForYou = parsed.mentionsForYou;
+    const linksOrPlans = parsed.linksOrPlans;
+    const count = parsed.messageCount;
 
     const sections = [];
     if (tldr) {
@@ -266,10 +300,15 @@ async function generateSummary(scope) {
         const cachedRaw = sessionStorage.getItem(cacheKey);
         if (cachedRaw) {
             const cachedData = JSON.parse(cachedRaw);
-            renderSummary(bodyEl, metaEl, copyBtn, cachedData);
-            return;
+            if (isValidCachedSummary(cachedData)) {
+                renderSummary(bodyEl, metaEl, copyBtn, cachedData);
+                return;
+            }
+            sessionStorage.removeItem(cacheKey);
         }
-    } catch (_) {}
+    } catch (_) {
+        try { sessionStorage.removeItem(cacheKey); } catch (__) {}
+    }
 
     if (activeAbortController) {
         try { activeAbortController.abort(); } catch (_) {}
@@ -308,9 +347,11 @@ async function generateSummary(scope) {
             return;
         }
 
-        try {
-            sessionStorage.setItem(cacheKey, JSON.stringify(data));
-        } catch (_) {}
+        if (isValidCachedSummary(data)) {
+            try {
+                sessionStorage.setItem(cacheKey, JSON.stringify(data));
+            } catch (_) {}
+        }
         renderSummary(bodyEl, metaEl, copyBtn, data);
     } catch (err) {
         if (err?.name === 'AbortError') return;

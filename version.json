@@ -1,9 +1,9 @@
 {
-  "version": "2.0.152",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.152/bundle.zip",
-  "checksum": "44fb9df19a693d9a9813ecb0c390cbec9dd525bc09d1413b82be0cca2a8a667b",
+  "version": "2.0.153",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.153/bundle.zip",
+  "checksum": "89c3df0b951a467294e80b1327e7e1d44b5a71fe36cfcffa03ea675907456d56",
   "postToUpdates": false,
-  "notes": "Silent OTA: added private Summarize Chat (Catch Me Up) powered by Cloudflare Workers AI.",
+  "notes": "Silent OTA: fixed [object Object] parsing in Summarize Chat (Catch Me Up).",
   "apkVersion": "2.0.149",
   "apkVersionCode": 20024,
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.149/Orion-v2.0.149.apk",
