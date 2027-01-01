@@ -1,9 +1,9 @@
 {
-  "version": "2.0.154",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.154/bundle.zip",
-  "checksum": "2153cd565529e570eab3b2c609d68e187ef8a1002dd8e29736f7508a4a739ac8",
+  "version": "2.0.155",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.155/bundle.zip",
+  "checksum": "4c2726e47e2d7c55b5ccbc8796179f08e21aaf374b24e16cf4893fa8916d8213",
   "postToUpdates": false,
-  "notes": "Silent OTA: upgraded App Theme selector with visual preview cards and live mini-chat banner, added Chat Appearance & Effects controls, and wired active turn-based mini-games (Monopoly, UNO, Doodle Dash, Spy) into the Android 16 / Samsung Now Bar Live Pill.",
+  "notes": "Silent OTA: pinned collapsible Live Mini-Chat Preview on mobile Settings -> Appearance, fixed 200px vertical flex-basis gaps on stacked appearance controls, and added mobile wrap/clearance polish to Bugs & Suggestions bar.",
   "apkVersion": "2.0.149",
   "apkVersionCode": 20024,
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.149/Orion-v2.0.149.apk",

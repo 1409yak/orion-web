@@ -2351,91 +2351,96 @@ window.renderSettingsAppearanceTab = function(mountEl = null) {
         `;
 
         target.innerHTML = `
-            <div id="settings-seasonal-section" class="seasonal-customization-section"></div>
-
-            <div class="settings-section-group">
-                <div class="settings-group-heading">APP THEME</div>
-                <div class="settings-row-desc" style="margin-bottom: 12px;">Preview live colors, gradients, and ambient effects. Tap any card to apply.</div>
+            <div id="settings-theme-live-preview-wrap" class="theme-live-preview-wrap">
                 <div id="settings-theme-live-preview" class="theme-live-preview-banner" aria-label="Live theme preview"></div>
-                <div id="settings-theme-grid" class="theme-grid theme-visual-grid"></div>
             </div>
 
-            <div class="settings-section-group appearance-controls-section">
-                <div class="settings-group-heading">CHAT APPEARANCE &amp; EFFECTS</div>
-                <div class="settings-row-desc" style="margin-bottom: 12px;">Fine-tune bubbles, ambient particles, spacing, text size, and subtle background patterns across every theme.</div>
+            <div id="settings-appearance-scroll" class="settings-appearance-scroll">
+                <div id="settings-seasonal-section" class="seasonal-customization-section"></div>
 
-                <div class="appearance-control-row">
-                    <div class="appearance-control-meta">
-                        <div class="settings-row-title">Message Bubble Style</div>
-                        <div class="settings-row-desc">Choose how chat bubbles and message corners are shaped.</div>
-                    </div>
-                    ${segGroupHtml('bubbleStyle', activeBubble, [
-                        { value: 'rounded', label: 'Rounded' },
-                        { value: 'classic', label: 'Classic' },
-                        { value: 'glass', label: 'Glass' },
-                        { value: 'sharp', label: 'Sharp' }
-                    ])}
+                <div class="settings-section-group">
+                    <div class="settings-group-heading">APP THEME</div>
+                    <div class="settings-row-desc" style="margin-bottom: 12px;">Preview live colors, gradients, and ambient effects. Tap any card to apply.</div>
+                    <div id="settings-theme-grid" class="theme-grid theme-visual-grid"></div>
                 </div>
 
-                <div class="appearance-control-row">
-                    <div class="appearance-control-meta">
-                        <div class="settings-row-title">Ambient Effects / Particles</div>
-                        <div class="settings-row-desc">Keep full atmosphere, tone it down 50%, or turn floating particles off while keeping theme colors.</div>
+                <div class="settings-section-group appearance-controls-section">
+                    <div class="settings-group-heading">CHAT APPEARANCE &amp; EFFECTS</div>
+                    <div class="settings-row-desc" style="margin-bottom: 12px;">Fine-tune bubbles, ambient particles, spacing, text size, and subtle background patterns across every theme.</div>
+
+                    <div class="appearance-control-row">
+                        <div class="appearance-control-meta">
+                            <div class="settings-row-title">Message Bubble Style</div>
+                            <div class="settings-row-desc">Choose how chat bubbles and message corners are shaped.</div>
+                        </div>
+                        ${segGroupHtml('bubbleStyle', activeBubble, [
+                            { value: 'rounded', label: 'Rounded' },
+                            { value: 'classic', label: 'Classic' },
+                            { value: 'glass', label: 'Glass' },
+                            { value: 'sharp', label: 'Sharp' }
+                        ])}
                     </div>
-                    ${segGroupHtml('particles', activeParticles, [
-                        { value: 'full', label: 'Full' },
-                        { value: 'subtle', label: 'Subtle' },
-                        { value: 'off', label: 'Off' }
-                    ])}
+
+                    <div class="appearance-control-row">
+                        <div class="appearance-control-meta">
+                            <div class="settings-row-title">Ambient Effects / Particles</div>
+                            <div class="settings-row-desc">Keep full atmosphere, tone it down 50%, or turn floating particles off while keeping theme colors.</div>
+                        </div>
+                        ${segGroupHtml('particles', activeParticles, [
+                            { value: 'full', label: 'Full' },
+                            { value: 'subtle', label: 'Subtle' },
+                            { value: 'off', label: 'Off' }
+                        ])}
+                    </div>
+
+                    <div class="appearance-control-row">
+                        <div class="appearance-control-meta">
+                            <div class="settings-row-title">Chat Density</div>
+                            <div class="settings-row-desc">Adjust vertical spacing between messages in conversations.</div>
+                        </div>
+                        ${segGroupHtml('density', activeDensity, [
+                            { value: 'cozy', label: 'Cozy' },
+                            { value: 'compact', label: 'Compact' }
+                        ])}
+                    </div>
+
+                    <div class="appearance-control-row">
+                        <div class="appearance-control-meta">
+                            <div class="settings-row-title">Message Text Size</div>
+                            <div class="settings-row-desc">Pick the most comfortable reading size for messages.</div>
+                        </div>
+                        ${segGroupHtml('textSize', activeTextSize, [
+                            { value: 'small', label: 'Small' },
+                            { value: 'default', label: 'Default' },
+                            { value: 'large', label: 'Large' }
+                        ])}
+                    </div>
+
+                    <div class="appearance-control-row">
+                        <div class="appearance-control-meta">
+                            <div class="settings-row-title">Chat Background Pattern</div>
+                            <div class="settings-row-desc">Lightweight CSS texture behind your messages with zero lag.</div>
+                        </div>
+                        ${segGroupHtml('bgPattern', activePattern, [
+                            { value: 'none', label: 'None' },
+                            { value: 'dots', label: 'Soft Dots' },
+                            { value: 'grid', label: 'Subtle Grid' },
+                            { value: 'starfield', label: 'Starfield' }
+                        ])}
+                    </div>
                 </div>
 
-                <div class="appearance-control-row">
-                    <div class="appearance-control-meta">
-                        <div class="settings-row-title">Chat Density</div>
-                        <div class="settings-row-desc">Adjust vertical spacing between messages in conversations.</div>
-                    </div>
-                    ${segGroupHtml('density', activeDensity, [
-                        { value: 'cozy', label: 'Cozy' },
-                        { value: 'compact', label: 'Compact' }
-                    ])}
+                <div class="settings-section-group">
+                    <div class="settings-group-heading">CHAT WALLPAPER</div>
+                    <div class="settings-row-desc" style="margin-bottom: 12px;">Subtle backdrop texture behind your conversation feed.</div>
+                    <div id="settings-wallpaper-grid" class="wallpaper-grid"></div>
                 </div>
 
-                <div class="appearance-control-row">
-                    <div class="appearance-control-meta">
-                        <div class="settings-row-title">Message Text Size</div>
-                        <div class="settings-row-desc">Pick the most comfortable reading size for messages.</div>
-                    </div>
-                    ${segGroupHtml('textSize', activeTextSize, [
-                        { value: 'small', label: 'Small' },
-                        { value: 'default', label: 'Default' },
-                        { value: 'large', label: 'Large' }
-                    ])}
+                <div id="settings-app-icon-section" class="settings-section-group orion-app-icon-section" style="display: none;">
+                    <div class="settings-group-heading">CUSTOM APP ICON</div>
+                    <div class="settings-row-desc" style="margin-bottom: 12px;">Choose Orion&apos;s home screen icon. Switching briefly refreshes the app.</div>
+                    <div id="settings-app-icon-grid" class="orion-app-icon-grid"></div>
                 </div>
-
-                <div class="appearance-control-row">
-                    <div class="appearance-control-meta">
-                        <div class="settings-row-title">Chat Background Pattern</div>
-                        <div class="settings-row-desc">Lightweight CSS texture behind your messages with zero lag.</div>
-                    </div>
-                    ${segGroupHtml('bgPattern', activePattern, [
-                        { value: 'none', label: 'None' },
-                        { value: 'dots', label: 'Soft Dots' },
-                        { value: 'grid', label: 'Subtle Grid' },
-                        { value: 'starfield', label: 'Starfield' }
-                    ])}
-                </div>
-            </div>
-
-            <div class="settings-section-group">
-                <div class="settings-group-heading">CHAT WALLPAPER</div>
-                <div class="settings-row-desc" style="margin-bottom: 12px;">Subtle backdrop texture behind your conversation feed.</div>
-                <div id="settings-wallpaper-grid" class="wallpaper-grid"></div>
-            </div>
-
-            <div id="settings-app-icon-section" class="settings-section-group orion-app-icon-section" style="display: none;">
-                <div class="settings-group-heading">CUSTOM APP ICON</div>
-                <div class="settings-row-desc" style="margin-bottom: 12px;">Choose Orion&apos;s home screen icon. Switching briefly refreshes the app.</div>
-                <div id="settings-app-icon-grid" class="orion-app-icon-grid"></div>
             </div>
         `;
         const seasonalEl = document.getElementById('settings-seasonal-section');
@@ -2724,6 +2729,10 @@ const THEME_PREVIEW_META = Object.freeze({
 });
 
 let _activePreviewThemeId = 'default';
+let _previewBannerCollapsed = false;
+try {
+    _previewBannerCollapsed = localStorage.getItem('orion_theme_preview_collapsed') === '1';
+} catch (_) {}
 
 function findThemeDisplayName(themeId) {
     for (const cat of themeCategories) {
@@ -2750,6 +2759,7 @@ function updateThemeLivePreviewBanner(overrideThemeId = null) {
     banner.style.setProperty('--prev-accent-text', meta.accentText);
     banner.style.setProperty('--prev-text', meta.text);
     banner.classList.toggle('is-light', isLight);
+    banner.classList.toggle('is-collapsed', _previewBannerCollapsed);
     banner.dataset.pattern = bgPattern;
     banner.dataset.particles = particleMode;
 
@@ -2764,23 +2774,45 @@ function updateThemeLivePreviewBanner(overrideThemeId = null) {
                 <strong>${escapeHTML(themeName)}</strong>
                 ${overrideThemeId && overrideThemeId !== (match ? match[1] : 'default') ? '<span class="theme-preview-tag">Preview</span>' : '<span class="theme-preview-tag active">Live</span>'}
             </div>
-            ${fxBadge}
-        </div>
-        <div class="theme-live-preview-messages">
-            <div class="theme-prev-msg incoming">
-                <span class="theme-prev-bubble">Looks super clean! Which theme is this?</span>
-                <span class="theme-prev-time">9:41 PM</span>
-            </div>
-            <div class="theme-prev-msg outgoing">
-                <span class="theme-prev-bubble">${escapeHTML(themeName)} in Orion ✨</span>
-                <span class="theme-prev-time">9:42 PM</span>
+            <div class="theme-live-preview-right">
+                ${fxBadge}
+                <button type="button" class="theme-preview-collapse-btn" aria-label="${_previewBannerCollapsed ? 'Expand preview' : 'Collapse preview'}" aria-expanded="${_previewBannerCollapsed ? 'false' : 'true'}">
+                    ${window.getOrionSvg(_previewBannerCollapsed ? 'chevronDown' : 'chevronUp', 14)}
+                </button>
             </div>
         </div>
-        <div class="theme-live-preview-input">
-            <span class="theme-prev-input-text">Message #orion-chat...</span>
-            <span class="theme-prev-send-btn">${window.getOrionSvg('send', 11)}</span>
+        <div class="theme-live-preview-body">
+            <div class="theme-live-preview-messages">
+                <div class="theme-prev-msg incoming">
+                    <span class="theme-prev-bubble">Looks super clean! Which theme is this?</span>
+                    <span class="theme-prev-time">9:41 PM</span>
+                </div>
+                <div class="theme-prev-msg outgoing">
+                    <span class="theme-prev-bubble">${escapeHTML(themeName)} in Orion ✨</span>
+                    <span class="theme-prev-time">9:42 PM</span>
+                </div>
+            </div>
+            <div class="theme-live-preview-input">
+                <span class="theme-prev-input-text">Message #orion-chat...</span>
+                <span class="theme-prev-send-btn">${window.getOrionSvg('send', 11)}</span>
+            </div>
         </div>
     `;
+
+    const collapseBtn = banner.querySelector('.theme-preview-collapse-btn');
+    if (collapseBtn) {
+        collapseBtn.onclick = (e) => {
+            e.stopPropagation();
+            _previewBannerCollapsed = !_previewBannerCollapsed;
+            try {
+                localStorage.setItem('orion_theme_preview_collapsed', _previewBannerCollapsed ? '1' : '0');
+            } catch (_) {}
+            banner.classList.toggle('is-collapsed', _previewBannerCollapsed);
+            collapseBtn.setAttribute('aria-expanded', _previewBannerCollapsed ? 'false' : 'true');
+            collapseBtn.setAttribute('aria-label', _previewBannerCollapsed ? 'Expand preview' : 'Collapse preview');
+            collapseBtn.innerHTML = window.getOrionSvg(_previewBannerCollapsed ? 'chevronDown' : 'chevronUp', 14);
+        };
+    }
 }
 
 async function renderThemeOptions(gridOverride = null, seasonalOverride = null) {
