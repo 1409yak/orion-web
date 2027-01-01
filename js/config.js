@@ -2415,11 +2415,17 @@ if (typeof window !== 'undefined') {
       isYourTurn: Boolean(session.isYourTurn),
       minimized: preserveMinimized,
       listenerRef: session.listenerRef || null,
+      livePill: session.livePill || null,
       onMinimize: typeof session.onMinimize === 'function' ? session.onMinimize : (prev?.onMinimize || null),
       onRestore: typeof session.onRestore === 'function' ? session.onRestore : (prev?.onRestore || null),
       onLeave: typeof session.onLeave === 'function' ? session.onLeave : (prev?.onLeave || null)
     };
     Orion.syncActiveGamePill();
+    try {
+      if (session.livePill) {
+        Orion.liveGamePill?.update?.(session.livePill);
+      }
+    } catch (_) {}
     return Orion.activeGame;
   };
 
@@ -2429,6 +2435,11 @@ if (typeof window !== 'undefined') {
     if (patch.type && Orion.activeGame.type && patch.type !== Orion.activeGame.type) return;
     Object.assign(Orion.activeGame, patch);
     Orion.syncActiveGamePill();
+    try {
+      if (patch.livePill) {
+        Orion.liveGamePill?.update?.(patch.livePill);
+      }
+    } catch (_) {}
   };
 
   Orion.minimizeActiveGame = function minimizeActiveGame() {
@@ -2459,8 +2470,12 @@ if (typeof window !== 'undefined') {
         return;
       }
     }
+    const clearedGameId = Orion.activeGame?.gameId || null;
     Orion.activeGame = null;
     Orion.syncActiveGamePill();
+    try {
+      Orion.liveGamePill?.stop?.(clearedGameId, !matchTypeOrGameId);
+    } catch (_) {}
   };
 
   // Shared Firebase & utility bridge for classic (non-module) scripts such as js/monopoly.js

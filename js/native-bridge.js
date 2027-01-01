@@ -3009,6 +3009,129 @@
         window.Orion.native.orionNative = orionNativeBridge;
     }
 
+    // Shared Samsung Now Bar / Android 16 Live Pill controller for active turn-based mini-games
+    (function initLiveGamePill() {
+        const PILL_ID = 'active_game';
+        const PREF_KEY = 'orion_live_pill_games';
+        let lastKey = '';
+        let activeGameId = null;
+
+        function isEnabled() {
+            try {
+                return localStorage.getItem(PREF_KEY) !== 'false';
+            } catch (_) {
+                return true;
+            }
+        }
+
+        function safeShortName(name) {
+            const first = String(name || '').trim().split(/\s+/)[0] || '';
+            const cleaned = first.replace(/[^a-zA-Z0-9_-]/g, '');
+            if (!cleaned) return 'Wait';
+            return cleaned.slice(0, 6);
+        }
+
+        function buildPayload(opts) {
+            const gameName = String(opts.gameName || 'Game').trim();
+            const isMyTurn = Boolean(opts.isMyTurn);
+            const rawTurnName = String(opts.turnPlayerName || 'Opponent').trim();
+            const turnFirst = rawTurnName.split(/\s+/)[0] || 'Opponent';
+            const round = Number(opts.round || 0);
+            const actionHint = String(opts.actionHint || '').trim();
+            const customSubtitle = String(opts.subtitle || '').trim();
+
+            const shortText = isMyTurn ? 'Ur turn' : safeShortName(turnFirst);
+            const title = isMyTurn
+                ? `${gameName} \u2022 Your turn!`
+                : `${gameName} \u2022 ${turnFirst}'s turn`;
+
+            let subtitle = customSubtitle;
+            if (!subtitle) {
+                if (isMyTurn) {
+                    subtitle = actionHint || 'Make your move';
+                } else {
+                    subtitle = round > 0 ? `Round ${round} \u2022 Tap to return` : 'Tap to return';
+                }
+            }
+            if (!subtitle.toLowerCase().includes('tap to return') && !isMyTurn) {
+                subtitle = `${subtitle} \u2022 Tap to return`;
+            }
+
+            return {
+                id: PILL_ID,
+                mode: 'game',
+                title,
+                subtitle,
+                shortText: shortText.slice(0, 7),
+                chatId: opts.chatId || ''
+            };
+        }
+
+        function update(opts) {
+            if (!opts || !opts.gameId || !opts.active) {
+                if (opts && opts.gameId && activeGameId === opts.gameId) {
+                    stop(opts.gameId);
+                } else if (!opts || opts.active === false) {
+                    stop(opts && opts.gameId);
+                }
+                return false;
+            }
+            if (!isEnabled()) {
+                stop(null, true);
+                return false;
+            }
+            const payload = buildPayload(opts);
+            const dedupeKey = [
+                opts.gameId,
+                payload.title,
+                payload.subtitle,
+                payload.shortText,
+                payload.chatId
+            ].join('|');
+            if (dedupeKey === lastKey && activeGameId === opts.gameId) {
+                return false;
+            }
+            activeGameId = opts.gameId;
+            lastKey = dedupeKey;
+            try {
+                window.OrionNative?.startOrUpdateLiveUpdate?.(payload)?.catch?.(() => {});
+            } catch (_) {}
+            return true;
+        }
+
+        function stop(gameId, force) {
+            if (!force && gameId && activeGameId && activeGameId !== gameId) {
+                return;
+            }
+            if (!activeGameId && !lastKey && !force) return;
+            activeGameId = null;
+            lastKey = '';
+            try {
+                window.OrionNative?.stopLiveUpdate?.({ id: PILL_ID })?.catch?.(() => {});
+            } catch (_) {}
+        }
+
+        function setEnabled(enabled) {
+            try {
+                localStorage.setItem(PREF_KEY, enabled ? 'true' : 'false');
+            } catch (_) {}
+            if (!enabled) {
+                stop(null, true);
+            }
+        }
+
+        window.Orion = window.Orion || {};
+        window.Orion.liveGamePill = {
+            PILL_ID,
+            PREF_KEY,
+            isEnabled,
+            setEnabled,
+            update,
+            stop,
+            _buildPayload: buildPayload
+        };
+    })();
+
     // Listen for native Android DownloadManager completion / failure diagnostics (DL-05)
     try {
         const _dlEvtPlugin = getOrionNativePlugin();

@@ -864,6 +864,13 @@ function getUnoSessionStatusPayload() {
         const turnName = match.players?.[curUid]?.name || 'Opponent';
         statusText = `${turnName}'s Turn`;
     }
+    const isJoinedPlaying = Boolean(match.status === 'playing' && myUid && match.players?.[myUid]);
+    const unoTurnName = match.players?.[curUid]?.name || 'Opponent';
+    const unoActionHint = match.pendingSkip?.targetUid === myUid
+        ? 'Respond to Skip'
+        : (Number(match.pendingDraw || 0) > 0
+            ? `Stack +${Number(match.pendingDraw)} or draw`
+            : 'Play a card or draw');
     return {
         type: 'uno',
         chatId: unoUiState.chatId,
@@ -873,6 +880,16 @@ function getUnoSessionStatusPayload() {
         statusText,
         isYourTurn: Boolean(isMyTurn),
         minimized: Boolean(unoUiState.minimized),
+        livePill: {
+            active: isJoinedPlaying,
+            gameId: unoUiState.gameId,
+            gameName: 'UNO',
+            chatId: unoUiState.chatId,
+            isMyTurn: Boolean(isMyTurn),
+            turnPlayerName: unoTurnName,
+            round: Number(match.turnSeq || 0),
+            actionHint: unoActionHint
+        },
         listenerRef: unoUiState.matchUnsub,
         onMinimize: () => {
             unoUiState.minimized = true;
@@ -974,6 +991,9 @@ async function requestLeaveUnoMatch() {
 }
 
 function detachUnoMatchListener() {
+    if (unoUiState.gameId) {
+        try { window.Orion?.liveGamePill?.stop?.(unoUiState.gameId); } catch (_) {}
+    }
     if (typeof unoUiState.matchUnsub === 'function') {
         try { unoUiState.matchUnsub(); } catch (_) {}
         unoUiState.matchUnsub = null;

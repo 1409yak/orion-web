@@ -1574,6 +1574,15 @@ function getSessionPayload() {
         else if (turnUid === myUid) statusText = `Your Turn! · ${activeCount} players`;
         else statusText = `${m.players?.[turnUid]?.name || 'Player'}'s Turn · ${activeCount} players`;
     }
+    const isJoinedPlaying = Boolean(m.status === 'playing' && myUid && m.players?.[myUid]);
+    const turnName = m.players?.[turnUid]?.name || 'Player';
+    const monoActionHint = hasIncomingTrade
+        ? `Trade from ${m.activeTrade.fromName || 'Player'}`
+        : (m.phase === 'awaiting_buy'
+            ? 'Buy or auction property'
+            : (m.phase === 'awaiting_debt' || (m.players?.[myUid]?.cash < 0)
+                ? 'Resolve debt'
+                : 'Roll dice'));
     return {
         type: 'monopoly',
         chatId: ui.chatId,
@@ -1583,6 +1592,16 @@ function getSessionPayload() {
         statusText,
         isYourTurn,
         minimized: ui.minimized,
+        livePill: {
+            active: isJoinedPlaying,
+            gameId: ui.gameId,
+            gameName: 'Monopoly',
+            chatId: ui.chatId,
+            isMyTurn: isYourTurn,
+            turnPlayerName: turnName,
+            round: Number(m.turnCount || 0),
+            actionHint: monoActionHint
+        },
         onMinimize: () => minimizeMonopoly(),
         onRestore: () => restoreMonopoly(),
         onLeave: () => handleLeaveOrClose()
@@ -1681,6 +1700,9 @@ function syncShakeListener(shouldRun) {
 }
 
 function detachListener() {
+    if (ui.gameId) {
+        try { window.Orion?.liveGamePill?.stop?.(ui.gameId); } catch (_) {}
+    }
     syncShakeListener(false);
     if (typeof ui.unsub === 'function') {
         try { ui.unsub(); } catch (_) {}

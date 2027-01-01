@@ -212,6 +212,9 @@ function getPlayerDisplayName(playerEntry) {
 }
 
 function cleanupDoodleListeners() {
+    if (orionState.activeGameId) {
+        try { window.Orion?.liveGamePill?.stop?.(orionState.activeGameId); } catch (_) {}
+    }
     clearDoodleTimers();
     doodleUnsubs.forEach(u => {
         if (typeof u === 'function') u();
@@ -2296,6 +2299,12 @@ function startDoodleGame(gameData, gameId = orionState.activeGameId, chatId = or
         minDoodleBtn.onclick = () => window.Orion?.minimizeActiveGame?.();
     }
 
+    const doodlePlayers = gameData.players || {};
+    const doodleDrawerName = getPlayerDisplayName(doodlePlayers[drawerUid]) || 'Drawer';
+    const isDoodleJoinedPlaying = Boolean(
+        myUid && doodlePlayers[myUid] &&
+        (gameData.status === 'playing' || gameData.status === 'choosing' || gameData.status === 'reveal')
+    );
     window.Orion?.setActiveGameSession?.({
         type: 'doodle',
         chatId,
@@ -2305,6 +2314,16 @@ function startDoodleGame(gameData, gameId = orionState.activeGameId, chatId = or
         statusText: isDrawer ? 'Your Turn to Draw!' : `Round ${gameData.currentRound || 1}/${gameData.maxRounds || 3}`,
         isYourTurn: Boolean(isDrawer),
         minimized: keepMinimized,
+        livePill: {
+            active: isDoodleJoinedPlaying,
+            gameId,
+            gameName: 'Doodle Dash',
+            chatId,
+            isMyTurn: Boolean(isDrawer),
+            turnPlayerName: doodleDrawerName,
+            round: Number(gameData.currentRound || 1),
+            actionHint: gameData.status === 'choosing' ? 'Pick a word to draw' : 'Draw your word'
+        },
         onMinimize: () => {
             closeAnimatedModal(screen);
             screen.style.display = 'none';
@@ -4139,6 +4158,18 @@ function getSpySessionStatusPayload(gameData, chatId, gameId) {
         statusText = 'Final Guess — Your Turn!';
     }
 
+    const spyPlayers = gameData?.players || {};
+    const spyLocked = gameData?.lockedPlayers || {};
+    const isSpyJoinedPlaying = Boolean(
+        myUid && (spyPlayers[myUid] || spyLocked[myUid]) &&
+        ['reveal', 'clues', 'voting', 'spy_guess', 'round_recap'].includes(gameData?.status)
+    );
+    const spyActiveUid = gameData?.status === 'spy_guess' ? gameData?.spyUid : activeUid;
+    const spyTurnName = getSpyPlayerName(spyPlayers, spyActiveUid, spyLocked) || 'Player';
+    const spyActionHint = gameData?.status === 'voting'
+        ? 'Cast your vote'
+        : (gameData?.status === 'spy_guess' ? 'Guess the secret word' : 'Give a clue');
+
     return {
         type: 'spy',
         chatId,
@@ -4148,6 +4179,16 @@ function getSpySessionStatusPayload(gameData, chatId, gameId) {
         statusText,
         isYourTurn: isMyTurn,
         minimized: spyUiMinimized,
+        livePill: {
+            active: isSpyJoinedPlaying,
+            gameId,
+            gameName: 'Spy',
+            chatId,
+            isMyTurn,
+            turnPlayerName: spyTurnName,
+            round: curRound,
+            actionHint: spyActionHint
+        },
         onMinimize: () => {
             spyUiMinimized = true;
             const ui = document.getElementById('spy-game-ui');

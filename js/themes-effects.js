@@ -1852,6 +1852,60 @@ const uiPrefs = {
     }
 };
 
+const APPEARANCE_DEFAULTS = {
+    bubbleStyle: 'rounded',
+    particles: 'full',
+    density: 'cozy',
+    textSize: 'default',
+    bgPattern: 'none'
+};
+
+const APPEARANCE_STORAGE_KEYS = {
+    bubbleStyle: 'orion_bubble_style',
+    particles: 'orion_particles',
+    density: 'orion_density',
+    textSize: 'orion_text_size',
+    bgPattern: 'orion_bg_pattern'
+};
+
+function getAppearancePref(key) {
+    const def = APPEARANCE_DEFAULTS[key] || '';
+    try {
+        const val = localStorage.getItem(APPEARANCE_STORAGE_KEYS[key]);
+        return val || def;
+    } catch (_) {
+        return def;
+    }
+}
+
+function setAppearancePref(key, value) {
+    try {
+        localStorage.setItem(APPEARANCE_STORAGE_KEYS[key], value);
+    } catch (_) {}
+    applyAppearancePrefs();
+}
+
+export function applyAppearancePrefs() {
+    const root = document.documentElement;
+    if (!root) return;
+    const bubbleStyle = getAppearancePref('bubbleStyle');
+    const particles = getAppearancePref('particles');
+    const density = getAppearancePref('density');
+    const textSize = getAppearancePref('textSize');
+    const bgPattern = getAppearancePref('bgPattern');
+
+    root.setAttribute('data-bubble-style', bubbleStyle);
+    root.setAttribute('data-particles', particles);
+    root.setAttribute('data-density', density);
+    root.setAttribute('data-text-size', textSize);
+    root.setAttribute('data-bg-pattern', bgPattern);
+
+    const overlay = document.getElementById('theme-overlay');
+    if (overlay) {
+        overlay.dataset.particles = particles;
+    }
+}
+
 export function applyUiPrefs() {
     document.body.classList.add('orion-beta');
     document.body.classList.toggle('perf-mode', uiPrefs.get('perf'));
@@ -1859,8 +1913,10 @@ export function applyUiPrefs() {
     document.body.classList.toggle('lg-still', uiPrefs.get('lgstill'));
     document.body.classList.remove('liquid-glass', 'theme-liquid-glass');
     setLiquidCursorLight(false);
+    applyAppearancePrefs();
     if (typeof window.syncChristmasSnowfall === 'function') {
-        window.syncChristmasSnowfall(document.body.classList.contains('theme-christmas') && !uiPrefs.get('perf'));
+        const pMode = getAppearancePref('particles');
+        window.syncChristmasSnowfall(document.body.classList.contains('theme-christmas') && !uiPrefs.get('perf') && pMode !== 'off');
     }
 }
 
@@ -2278,13 +2334,96 @@ async function renderAppIconSwitcher(sectionEl, gridEl) {
 window.renderSettingsAppearanceTab = function(mountEl = null) {
         const target = mountEl || document.getElementById('settings-appearance-mount');
         if (!target) return;
+        const activeBubble = getAppearancePref('bubbleStyle');
+        const activeParticles = getAppearancePref('particles');
+        const activeDensity = getAppearancePref('density');
+        const activeTextSize = getAppearancePref('textSize');
+        const activePattern = getAppearancePref('bgPattern');
+
+        const segGroupHtml = (prefKey, currentVal, options) => `
+            <div class="appearance-seg-group" data-appearance-pref="${prefKey}">
+                ${options.map((opt) => `
+                    <button type="button" class="appearance-seg-btn ${currentVal === opt.value ? 'active' : ''}" data-value="${opt.value}">
+                        ${opt.label}
+                    </button>
+                `).join('')}
+            </div>
+        `;
+
         target.innerHTML = `
             <div id="settings-seasonal-section" class="seasonal-customization-section"></div>
 
             <div class="settings-section-group">
                 <div class="settings-group-heading">APP THEME</div>
-                <div class="settings-row-desc" style="margin-bottom: 12px;">Customize your color palette and atmospheric theme.</div>
-                <div id="settings-theme-grid" class="theme-grid"></div>
+                <div class="settings-row-desc" style="margin-bottom: 12px;">Preview live colors, gradients, and ambient effects. Tap any card to apply.</div>
+                <div id="settings-theme-live-preview" class="theme-live-preview-banner" aria-label="Live theme preview"></div>
+                <div id="settings-theme-grid" class="theme-grid theme-visual-grid"></div>
+            </div>
+
+            <div class="settings-section-group appearance-controls-section">
+                <div class="settings-group-heading">CHAT APPEARANCE &amp; EFFECTS</div>
+                <div class="settings-row-desc" style="margin-bottom: 12px;">Fine-tune bubbles, ambient particles, spacing, text size, and subtle background patterns across every theme.</div>
+
+                <div class="appearance-control-row">
+                    <div class="appearance-control-meta">
+                        <div class="settings-row-title">Message Bubble Style</div>
+                        <div class="settings-row-desc">Choose how chat bubbles and message corners are shaped.</div>
+                    </div>
+                    ${segGroupHtml('bubbleStyle', activeBubble, [
+                        { value: 'rounded', label: 'Rounded' },
+                        { value: 'classic', label: 'Classic' },
+                        { value: 'glass', label: 'Glass' },
+                        { value: 'sharp', label: 'Sharp' }
+                    ])}
+                </div>
+
+                <div class="appearance-control-row">
+                    <div class="appearance-control-meta">
+                        <div class="settings-row-title">Ambient Effects / Particles</div>
+                        <div class="settings-row-desc">Keep full atmosphere, tone it down 50%, or turn floating particles off while keeping theme colors.</div>
+                    </div>
+                    ${segGroupHtml('particles', activeParticles, [
+                        { value: 'full', label: 'Full' },
+                        { value: 'subtle', label: 'Subtle' },
+                        { value: 'off', label: 'Off' }
+                    ])}
+                </div>
+
+                <div class="appearance-control-row">
+                    <div class="appearance-control-meta">
+                        <div class="settings-row-title">Chat Density</div>
+                        <div class="settings-row-desc">Adjust vertical spacing between messages in conversations.</div>
+                    </div>
+                    ${segGroupHtml('density', activeDensity, [
+                        { value: 'cozy', label: 'Cozy' },
+                        { value: 'compact', label: 'Compact' }
+                    ])}
+                </div>
+
+                <div class="appearance-control-row">
+                    <div class="appearance-control-meta">
+                        <div class="settings-row-title">Message Text Size</div>
+                        <div class="settings-row-desc">Pick the most comfortable reading size for messages.</div>
+                    </div>
+                    ${segGroupHtml('textSize', activeTextSize, [
+                        { value: 'small', label: 'Small' },
+                        { value: 'default', label: 'Default' },
+                        { value: 'large', label: 'Large' }
+                    ])}
+                </div>
+
+                <div class="appearance-control-row">
+                    <div class="appearance-control-meta">
+                        <div class="settings-row-title">Chat Background Pattern</div>
+                        <div class="settings-row-desc">Lightweight CSS texture behind your messages with zero lag.</div>
+                    </div>
+                    ${segGroupHtml('bgPattern', activePattern, [
+                        { value: 'none', label: 'None' },
+                        { value: 'dots', label: 'Soft Dots' },
+                        { value: 'grid', label: 'Subtle Grid' },
+                        { value: 'starfield', label: 'Starfield' }
+                    ])}
+                </div>
             </div>
 
             <div class="settings-section-group">
@@ -2305,6 +2444,27 @@ window.renderSettingsAppearanceTab = function(mountEl = null) {
         const appIconSecEl = document.getElementById('settings-app-icon-section');
         const appIconGridEl = document.getElementById('settings-app-icon-grid');
 
+        // Bind appearance customization segmented controls
+        target.querySelectorAll('.appearance-seg-group').forEach((groupEl) => {
+            const prefKey = groupEl.dataset.appearancePref;
+            if (!prefKey) return;
+            groupEl.querySelectorAll('.appearance-seg-btn').forEach((btn) => {
+                btn.onclick = () => {
+                    const nextVal = btn.dataset.value;
+                    if (!nextVal) return;
+                    groupEl.querySelectorAll('.appearance-seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
+                    setAppearancePref(prefKey, nextVal);
+                    if (prefKey === 'particles') {
+                        const m = document.body.className.match(/\btheme-(\S+)/);
+                        const curTheme = m ? m[1] : 'default';
+                        applyTheme(curTheme);
+                    }
+                    updateThemeLivePreviewBanner();
+                };
+            });
+        });
+
+        updateThemeLivePreviewBanner();
         if (seasonalEl) renderSeasonalCustomizationSection(seasonalEl, target);
         bindAppearanceCustomizationHandlers();
         syncUiPrefToggles();
@@ -2535,27 +2695,160 @@ const themeCategories = [
         }
     ];
 
+const THEME_PREVIEW_META = Object.freeze({
+    default:        { bg: 'linear-gradient(135deg, #16161c 0%, #201a30 100%)', bgDot: '#16161c', surface: '#252533', accent: '#7000ff', accentText: '#ffffff', text: '#ffffff', fxIcon: 'sparkles', fxLabel: 'Stars' },
+    forest:         { bg: 'linear-gradient(135deg, #0b251a 0%, #1b4332 100%)', bgDot: '#0b251a', surface: '#123727', accent: '#4a9170', accentText: '#ffffff', text: '#eefaf4', fxIcon: 'leaf', fxLabel: 'Leaves' },
+    ocean:          { bg: 'linear-gradient(135deg, #001219 0%, #0077b6 100%)', bgDot: '#001219', surface: '#002538', accent: '#00d4ff', accentText: '#0b0c10', text: '#e8f9ff', fxIcon: 'waves', fxLabel: 'Bubbles' },
+    'rainy-night':  { bg: 'linear-gradient(135deg, #0f0c29 0%, #24243e 100%)', bgDot: '#0f0c29', surface: '#1b1742', accent: '#b967ff', accentText: '#ffffff', text: '#f4eeff', fxIcon: 'cloudRain', fxLabel: 'Rain' },
+    sunset:         { bg: 'linear-gradient(135deg, #ff4d00 0%, #ff9e00 35%, #7b2cbf 100%)', bgDot: '#ff4d00', surface: '#3d1254', accent: '#ff4b2b', accentText: '#ffffff', text: '#fff5f2', fxIcon: '', fxLabel: '' },
+    mountain:       { bg: 'linear-gradient(135deg, #2c3e50 0%, #4a4e69 100%)', bgDot: '#2c3e50', surface: '#394f66', accent: '#9ea1d4', accentText: '#0b0c10', text: '#f1f4f9', fxIcon: '', fxLabel: '' },
+    aurora:         { bg: 'linear-gradient(270deg, #0f0c29, #302b63, #24243e, #00ff88)', bgDot: '#302b63', surface: '#19143d', accent: '#00ff88', accentText: '#0b0c10', text: '#edfff6', fxIcon: 'sparkles', fxLabel: 'Stars' },
+    desert:         { bg: 'linear-gradient(135deg, #bc6c25 0%, #dda15e 100%)', bgDot: '#bc6c25', surface: '#3d230d', accent: '#dda15e', accentText: '#0b0c10', text: '#fff8ef', fxIcon: 'sun', fxLabel: 'Drift' },
+    tropical:       { bg: 'linear-gradient(135deg, #00b4d8 0%, #90e0ef 100%)', bgDot: '#00b4d8', surface: '#003348', accent: '#00b4d8', accentText: '#0b0c10', text: '#f0fcff', fxIcon: '', fxLabel: '' },
+    space:          { bg: '#000000', bgDot: '#000000', surface: '#12121a', accent: '#ffffff', accentText: '#0b0c10', text: '#ffffff', fxIcon: 'star', fxLabel: 'Stars' },
+    spring:         { bg: 'linear-gradient(135deg, #1d3a1d 0%, #2d5a27 100%)', bgDot: '#1d3a1d', surface: '#274b27', accent: '#ffb7c5', accentText: '#0b0c10', text: '#f6fff6', fxIcon: 'leaf', fxLabel: 'Petals' },
+    summer:         { bg: 'linear-gradient(135deg, #073b4c 0%, #118ab2 100%)', bgDot: '#073b4c', surface: '#0a4d63', accent: '#ffd700', accentText: '#0b0c10', text: '#f4fcff', fxIcon: '', fxLabel: '' },
+    autumn:         { bg: 'linear-gradient(135deg, #3d1b0b 0%, #5e2c04 100%)', bgDot: '#3d1b0b', surface: '#4a2412', accent: '#ff9e00', accentText: '#0b0c10', text: '#fff4eb', fxIcon: 'leaf', fxLabel: 'Leaves' },
+    winter:         { bg: 'linear-gradient(135deg, #102a43 0%, #243b53 100%)', bgDot: '#102a43', surface: '#163654', accent: '#a5f3fc', accentText: '#0b0c10', text: '#f0f9ff', fxIcon: 'snowflake', fxLabel: 'Snow' },
+    cyberpunk:      { bg: 'linear-gradient(135deg, #05000a 0%, #180028 100%)', bgDot: '#0a0012', surface: '#1b022d', accent: '#ff00ff', accentText: '#0b0c10', text: '#fff0ff', fxIcon: 'sparkles', fxLabel: 'Stars' },
+    amoled:         { bg: '#000000', bgDot: '#000000', surface: '#171717', accent: '#888888', accentText: '#ffffff', text: '#f5f5f5', fxIcon: '', fxLabel: '' },
+    vaporwave:      { bg: 'linear-gradient(135deg, #ff71ce 0%, #01cdfe 100%)', bgDot: '#ff71ce', surface: '#2d1042', accent: '#b967ff', accentText: '#ffffff', text: '#ffffff', fxIcon: '', fxLabel: '' },
+    retro:          { bg: 'linear-gradient(180deg, #e5edf8 0%, #ece9d8 100%)', bgDot: '#ece9d8', surface: '#f5f6f7', accent: '#0b77e9', accentText: '#ffffff', text: '#111111', fxIcon: '', fxLabel: '' },
+    frutiger:       { bg: 'linear-gradient(135deg, #3a7bd5 0%, #3a6073 100%)', bgDot: '#3a7bd5', surface: '#22374d', accent: '#3a7bd5', accentText: '#ffffff', text: '#f0f7ff', fxIcon: 'sparkles', fxLabel: 'Gloss' },
+    synthwave:      { bg: 'linear-gradient(180deg, #2b0b3d 0%, #000000 100%)', bgDot: '#2b0b3d', surface: '#200830', accent: '#f92aad', accentText: '#ffffff', text: '#fff0fa', fxIcon: 'sparkles', fxLabel: 'Stars' },
+    hacker:         { bg: '#000000', bgDot: '#000000', surface: '#071407', accent: '#00ff00', accentText: '#000000', text: '#00ff00', fxIcon: 'terminal', fxLabel: 'Code' },
+    pixel:          { bg: 'linear-gradient(135deg, #181410 0%, #2a2118 100%)', bgDot: '#181410', surface: '#241e18', accent: '#ff9e00', accentText: '#0b0c10', text: '#fff4e0', fxIcon: '', fxLabel: '' },
+    pastel:         { bg: 'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)', bgDot: '#ff9a9e', surface: '#fff2f7', accent: '#a18cd1', accentText: '#ffffff', text: '#3a2d35', fxIcon: '', fxLabel: '' },
+    'sci-fi':       { bg: 'radial-gradient(circle at center, #1b2735 0%, #090a0f 100%)', bgDot: '#090a0f', surface: '#121520', accent: '#00f2ff', accentText: '#0b0c10', text: '#e8feff', fxIcon: 'sparkles', fxLabel: 'Stars' },
+    'high-contrast':{ bg: '#000000', bgDot: '#000000', surface: '#141414', accent: '#ffff00', accentText: '#000000', text: '#ffffff', fxIcon: '', fxLabel: '' }
+});
+
+let _activePreviewThemeId = 'default';
+
+function findThemeDisplayName(themeId) {
+    for (const cat of themeCategories) {
+        const hit = cat.themes.find((t) => t.id === themeId);
+        if (hit) return hit.name;
+    }
+    return themeId.charAt(0).toUpperCase() + themeId.slice(1);
+}
+
+function updateThemeLivePreviewBanner(overrideThemeId = null) {
+    const banner = document.getElementById('settings-theme-live-preview');
+    if (!banner) return;
+    const match = document.body.className.match(/\btheme-(\S+)/);
+    const activeId = overrideThemeId || (match ? match[1] : (_activePreviewThemeId || 'default'));
+    const meta = THEME_PREVIEW_META[activeId] || THEME_PREVIEW_META.default;
+    const themeName = findThemeDisplayName(activeId);
+    const isLight = activeId === 'retro' || activeId === 'pastel';
+    const particleMode = getAppearancePref('particles');
+    const bgPattern = getAppearancePref('bgPattern');
+
+    banner.style.setProperty('--prev-bg', meta.bg);
+    banner.style.setProperty('--prev-surface', meta.surface);
+    banner.style.setProperty('--prev-accent', meta.accent);
+    banner.style.setProperty('--prev-accent-text', meta.accentText);
+    banner.style.setProperty('--prev-text', meta.text);
+    banner.classList.toggle('is-light', isLight);
+    banner.dataset.pattern = bgPattern;
+    banner.dataset.particles = particleMode;
+
+    const fxBadge = meta.fxIcon && particleMode !== 'off'
+        ? `<span class="theme-live-preview-fx" title="Ambient effect: ${escapeHTML(meta.fxLabel)} (${escapeHTML(particleMode)})">${window.getOrionSvg(meta.fxIcon, 11)} ${escapeHTML(meta.fxLabel)}${particleMode === 'subtle' ? ' · 50%' : ''}</span>`
+        : (particleMode === 'off' ? `<span class="theme-live-preview-fx muted">Particles Off</span>` : '');
+
+    banner.innerHTML = `
+        <div class="theme-live-preview-topbar">
+            <div class="theme-live-preview-title">
+                <span class="theme-live-dot" style="background:${meta.accent};"></span>
+                <strong>${escapeHTML(themeName)}</strong>
+                ${overrideThemeId && overrideThemeId !== (match ? match[1] : 'default') ? '<span class="theme-preview-tag">Preview</span>' : '<span class="theme-preview-tag active">Live</span>'}
+            </div>
+            ${fxBadge}
+        </div>
+        <div class="theme-live-preview-messages">
+            <div class="theme-prev-msg incoming">
+                <span class="theme-prev-bubble">Looks super clean! Which theme is this?</span>
+                <span class="theme-prev-time">9:41 PM</span>
+            </div>
+            <div class="theme-prev-msg outgoing">
+                <span class="theme-prev-bubble">${escapeHTML(themeName)} in Orion ✨</span>
+                <span class="theme-prev-time">9:42 PM</span>
+            </div>
+        </div>
+        <div class="theme-live-preview-input">
+            <span class="theme-prev-input-text">Message #orion-chat...</span>
+            <span class="theme-prev-send-btn">${window.getOrionSvg('send', 11)}</span>
+        </div>
+    `;
+}
+
 async function renderThemeOptions(gridOverride = null, seasonalOverride = null) {
         const grid = gridOverride || document.getElementById('theme-selection-grid');
         if (!grid) return;
         grid.innerHTML = '';
         const snap = await get(ref(db, `users/${auth.currentUser.uid}/theme`));
         const currentTheme = snap.val() || 'default';
+        _activePreviewThemeId = currentTheme;
+        updateThemeLivePreviewBanner(currentTheme);
 
         themeCategories.forEach(cat => {
             const header = document.createElement('h5');
+            header.className = 'theme-category-heading';
             header.innerText = cat.name;
-            header.style.gridColumn = '1 / -1';
-            header.style.margin = '15px 0 5px 0';
-            header.style.opacity = '0.6';
             grid.appendChild(header);
 
             cat.themes.forEach(theme => {
-                const card = document.createElement('div');
+                const meta = THEME_PREVIEW_META[theme.id] || THEME_PREVIEW_META.default;
+                const card = document.createElement('button');
+                card.type = 'button';
+                const isActive = currentTheme === theme.id;
                 const isLocked = theme.id !== 'default' && !orionState.isCurrentUserPremium;
-                card.className = `theme-card ${currentTheme === theme.id ? 'active' : ''} ${isLocked ? 'is-locked' : ''}`;
-                const lockHtml = isLocked ? `<span class="cosmetic-lock-badge" title="Orion Premium">${window.getOrionSvg('lock', 13)}</span>` : '';
-                card.innerHTML = `${lockHtml}<div style="display:flex; flex-direction:column; align-items:center; gap:6px;"><div class="orion-ui-icon">${window.getOrionSvg(theme.icon, 22)}</div><span>${theme.name}</span></div>`;
+                const isLightThumb = theme.id === 'retro' || theme.id === 'pastel';
+                card.className = `theme-card theme-preview-card ${isActive ? 'active' : ''} ${isLocked ? 'is-locked' : ''} ${isLightThumb ? 'is-light-thumb' : ''}`;
+                card.style.setProperty('--tc-bg', meta.bg);
+                card.style.setProperty('--tc-surface', meta.surface);
+                card.style.setProperty('--tc-accent', meta.accent);
+                card.style.setProperty('--tc-accent-text', meta.accentText);
+                card.style.setProperty('--tc-text', meta.text);
+
+                const lockHtml = isLocked
+                    ? `<span class="cosmetic-lock-badge" title="Orion Premium">${window.getOrionSvg('lock', 12)}</span>`
+                    : '';
+                const checkHtml = isActive
+                    ? `<span class="theme-active-check" title="Active">${window.getOrionSvg('check', 11)}</span>`
+                    : '';
+                const fxHtml = meta.fxIcon
+                    ? `<span class="theme-thumb-fx" title="Ambient effect: ${escapeHTML(meta.fxLabel)}">${window.getOrionSvg(meta.fxIcon, 10)}</span>`
+                    : '';
+
+                card.innerHTML = `
+                    ${lockHtml}
+                    ${checkHtml}
+                    <div class="theme-mini-thumb" aria-hidden="true">
+                        ${fxHtml}
+                        <div class="theme-thumb-pill incoming"></div>
+                        <div class="theme-thumb-pill outgoing"></div>
+                        <div class="theme-thumb-pill incoming short"></div>
+                    </div>
+                    <div class="theme-card-footer">
+                        <div class="theme-card-name-row">
+                            <span class="theme-card-icon">${window.getOrionSvg(theme.icon, 14)}</span>
+                            <span class="theme-card-label">${escapeHTML(theme.name)}</span>
+                        </div>
+                        <div class="theme-swatch-strip" aria-hidden="true">
+                            <span class="theme-swatch-dot" style="background:${meta.bgDot};" title="Background"></span>
+                            <span class="theme-swatch-dot" style="background:${meta.surface};" title="Surface"></span>
+                            <span class="theme-swatch-dot" style="background:${meta.accent};" title="Accent"></span>
+                        </div>
+                    </div>
+                `;
+
+                if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+                    card.addEventListener('pointerenter', () => updateThemeLivePreviewBanner(theme.id));
+                    card.addEventListener('pointerleave', () => updateThemeLivePreviewBanner(_activePreviewThemeId));
+                }
+
                 card.onclick = async () => {
                     // Paywall gate: locked themes trigger upgrade modal without applying
                     if (isLocked) {
@@ -2564,7 +2857,9 @@ async function renderThemeOptions(gridOverride = null, seasonalOverride = null) 
                         return;
                     }
                     await update(ref(db, `users/${auth.currentUser.uid}`), { theme: theme.id });
+                    _activePreviewThemeId = theme.id;
                     applyTheme(theme.id);
+                    updateThemeLivePreviewBanner(theme.id);
                     renderThemeOptions(gridOverride, seasonalOverride);
                     const secEl = seasonalOverride || document.getElementById('seasonal-customization-section');
                     if (secEl) renderSeasonalCustomizationSection(secEl);
@@ -2609,6 +2904,19 @@ const toggleBadgesInput = document.getElementById('toggle-unread-badges');
 if (toggleBadgesInput) {
         toggleBadgesInput.onchange = () => {
             saveNotificationSettings({ unreadBadges: toggleBadgesInput.checked });
+        };
+    }
+
+const toggleLivePillGamesInput = document.getElementById('toggle-live-pill-games');
+
+if (toggleLivePillGamesInput) {
+        toggleLivePillGamesInput.checked = localStorage.getItem('orion_live_pill_games') !== 'false';
+        toggleLivePillGamesInput.onchange = () => {
+            if (typeof window.Orion?.liveGamePill?.setEnabled === 'function') {
+                window.Orion.liveGamePill.setEnabled(toggleLivePillGamesInput.checked);
+            } else {
+                try { localStorage.setItem('orion_live_pill_games', toggleLivePillGamesInput.checked ? 'true' : 'false'); } catch (_) {}
+            }
         };
     }
 
@@ -2710,11 +3018,15 @@ export function applyTheme(themeId) {
         const overlay = document.getElementById('theme-overlay');
         if (overlay) overlay.innerHTML = '';
 
+        const particleMode = getAppearancePref('particles');
+        if (overlay) overlay.dataset.particles = particleMode;
+        const particleScale = particleMode === 'off' ? 0 : (particleMode === 'subtle' ? 0.5 : 1);
+
         if (typeof window.syncChristmasSnowfall === 'function') {
-            window.syncChristmasSnowfall(themeId === 'christmas');
+            window.syncChristmasSnowfall(themeId === 'christmas' && particleMode !== 'off');
         }
         if (typeof window.Orion?.themes?.syncAmbient === 'function') {
-            window.Orion.themes.syncAmbient(themeId);
+            window.Orion.themes.syncAmbient(particleMode === 'off' ? null : themeId);
         }
 
         // Map themes to specific animation types
@@ -2723,6 +3035,9 @@ export function applyTheme(themeId) {
         const isHolidayCanvasTheme = Boolean(window.Orion?.themes?.HOLIDAY_THEMES?.[themeId]);
 
         const isLowRam = Boolean(window.Orion?._isLowRamDevice);
+        if (particleMode === 'off') {
+            return;
+        }
         if (themeId === 'christmas') {
             if (typeof window.triggerChristmasSnowCapEntrance === 'function') {
                 window.triggerChristmasSnowCapEntrance();
@@ -2731,18 +3046,21 @@ export function applyTheme(themeId) {
             // Rendered by the single lightweight #orion-holiday-canvas loop
         } else if (particleThemes.includes(themeId)) {
             const baseCount = (themeId === 'forest' || themeId === 'hacker') ? 15 : 30;
-            const count = isLowRam ? Math.max(6, Math.round(baseCount * 0.45)) : baseCount;
+            const rawCount = isLowRam ? Math.max(6, Math.round(baseCount * 0.45)) : baseCount;
+            const count = Math.max(3, Math.round(rawCount * particleScale));
             for (let i = 0; i < count; i++) {
                 createParticle(overlay, themeId);
             }
         } else if (starThemes.includes(themeId)) {
-            const count = isLowRam ? 22 : 50;
+            const rawCount = isLowRam ? 22 : 50;
+            const count = Math.max(8, Math.round(rawCount * particleScale));
             for (let i = 0; i < count; i++) {
                 createStar(overlay);
             }
         } else {
             // Baseline animation for others: subtle floating clouds/dust
-            const count = isLowRam ? 5 : 10;
+            const rawCount = isLowRam ? 5 : 10;
+            const count = Math.max(2, Math.round(rawCount * particleScale));
             for (let i = 0; i < count; i++) {
                 createParticle(overlay, 'default');
             }
