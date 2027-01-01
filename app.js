@@ -5951,6 +5951,7 @@ function fetchMyProfile(uid) {
         }
 
         console.log("Profile Data Sync:", { uid, isAdmin: data.isAdmin, type: data.type });
+        window.syncAdminNotifDiagnosticsVisibility?.(data);
 
         // Auto-generate ID for existing users who don't have one yet
         if (!data.friendId) {
@@ -6085,11 +6086,9 @@ function fetchMyProfile(uid) {
         }
         document.getElementById('my-type-info').title = "Basic - free\nPremium - 1€";
 
-        document.getElementById('open-admin-panel-btn').style.display = isAdmin ? 'block' : 'none';
-        const adminDiagContainer = document.getElementById('admin-only-notif-diagnostics');
-        if (adminDiagContainer) {
-            adminDiagContainer.style.display = isAdmin ? 'flex' : 'none';
-        }
+        const openAdminBtnEl = document.getElementById('open-admin-panel-btn');
+        if (openAdminBtnEl) openAdminBtnEl.style.display = isAdmin ? 'block' : 'none';
+        window.syncAdminNotifDiagnosticsVisibility?.(data);
         const o2RailAdminBtn = document.getElementById('o2-rail-admin');
         if (o2RailAdminBtn) {
             o2RailAdminBtn.style.display = (data.role === 'admin' || isAdmin) ? 'inline-flex' : 'none';
@@ -21098,10 +21097,31 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
         setTimeout(pushAuthToNative, 2000);
         setInterval(pushAuthToNative, 25 * 60 * 1000);
 
-        // Sync admin-only diagnostics container visibility on boot
-        const adminDiagBox = document.getElementById('admin-only-notif-diagnostics');
-        if (adminDiagBox) {
-            adminDiagBox.style.display = window.isGlobalAdmin?.() ? 'flex' : 'none';
+        // Reactive admin-only diagnostics container visibility helper
+        window.syncAdminNotifDiagnosticsVisibility = function(explicitUserData) {
+            const adminDiagBox = document.getElementById('admin-only-notif-diagnostics');
+            if (!adminDiagBox) return false;
+            const ud = explicitUserData || window.currentUserData || null;
+            const allowed = Boolean(
+                typeof window.isGlobalAdmin === 'function'
+                    ? window.isGlobalAdmin(ud)
+                    : (ud && (ud.role === 'admin' || ud.isAdmin === true || String(ud.isAdmin).toLowerCase() === 'true'))
+            );
+            adminDiagBox.style.display = allowed ? 'flex' : 'none';
+            return allowed;
+        };
+        window.syncAdminNotifDiagnosticsVisibility();
+        setTimeout(() => window.syncAdminNotifDiagnosticsVisibility?.(), 800);
+        setTimeout(() => window.syncAdminNotifDiagnosticsVisibility?.(), 2500);
+
+        if (!document.documentElement.dataset.adminDiagHookBound) {
+            document.documentElement.dataset.adminDiagHookBound = '1';
+            document.addEventListener('click', (ev) => {
+                if (ev.target?.closest?.('.premium-nav-item, [data-tab="notifications"], [data-tab="account"], #open-settings-btn, #o2-rail-settings-btn, #open-premium-panel-btn')) {
+                    window.syncAdminNotifDiagnosticsVisibility?.();
+                    setTimeout(() => window.syncAdminNotifDiagnosticsVisibility?.(), 80);
+                }
+            });
         }
 
         // User-facing "Check Notification Health" (available to all users)
