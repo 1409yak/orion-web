@@ -2697,6 +2697,17 @@ export async function joinVoiceRoom(roomId, chatData = null, options = {}) {
         }
         window.OrionWatchTogether?.attachVoiceRoom?.(roomId, voiceState.activeRoomName || 'Voice Room', voiceState.activeGroupId || null);
 
+        // Activate Samsung Now Bar / Android 16 Live Pill with running call timer
+        window.OrionNative?.startOrUpdateLiveUpdate?.({
+            id: 'active_call',
+            mode: 'call',
+            title: voiceState.activeRoomName || 'Orion Call',
+            subtitle: 'Voice call',
+            shortText: 'Call',
+            startTimeMs: Date.now(),
+            chatId: roomId
+        })?.catch?.(() => {});
+
         if (voiceState.activeRoomIsDm && voiceState.activePartnerUid) {
             ringBetaDmPartner(roomId, voiceState.activePartnerUid);
         }
@@ -2711,6 +2722,7 @@ export async function joinVoiceRoom(roomId, chatData = null, options = {}) {
 }
 
 export async function leaveVoiceRoom(options = {}) {
+    window.OrionNative?.stopLiveUpdate?.({ id: 'active_call' })?.catch?.(() => {});
     const roomId = voiceState.activeRoomId;
     const wasVc = voiceState.activeRoomIsVc;
     const oldGroupId = voiceState.activeGroupId;

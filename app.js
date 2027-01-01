@@ -1158,15 +1158,15 @@ async function setupCapacitorPushNotifications(uid) {
             return true; // Handled natively, but permission denied
         }
 
-        // 3. Register for push notifications with native OS (FCM on Android)
-        await PushNotifications.register();
-
-        // 4. Setup Listeners
+        // 3. Setup Listeners FIRST so a fresh-install registration event can never race past us!
         await PushNotifications.removeAllListeners();
 
         // Registration success: FCM / APNS token received
         await PushNotifications.addListener('registration', async (token) => {
             console.log('Capacitor Push registration success! Token:', token.value);
+            if (token?.value) {
+                window.__orionLastFcmToken = token.value;
+            }
             if (uid && token?.value) {
                 try {
                     const tokenClean = token.value.replace(/[.#$[\]]/g, '_');
@@ -1174,9 +1174,11 @@ async function setupCapacitorPushNotifications(uid) {
                     updates[`users/${uid}/fcmToken`] = token.value;
                     updates[`users/${uid}/fcmTokens/${tokenClean}`] = true;
                     await update(ref(db), updates);
+                    window.__orionFcmTokenSaved = true;
 
                     console.log('Successfully saved native FCM token to Firebase for user:', uid);
                 } catch (err) {
+                    window.__orionFcmTokenSaved = false;
                     console.error('Failed to save native FCM token to Firebase:', err);
                 }
             }
@@ -1184,8 +1186,34 @@ async function setupCapacitorPushNotifications(uid) {
 
         // Registration error
         await PushNotifications.addListener('registrationError', (error) => {
+            window.__orionFcmTokenSaved = false;
             console.error('Capacitor Push registration error:', error);
         });
+
+        // 4. Now register for push notifications with native OS (FCM on Android)
+        await PushNotifications.register();
+
+        // 5. Native FirebaseMessaging.getToken() fallback guarantees post-reinstall token is always saved to RTDB
+        if (uid && window.OrionNative?.isAvailable?.('getFcmToken')) {
+            setTimeout(async () => {
+                try {
+                    const tokRes = await window.OrionNative.getFcmToken();
+                    const tok = String(tokRes?.token || '').trim();
+                    if (tok) {
+                        window.__orionLastFcmToken = tok;
+                        const tokenClean = tok.replace(/[.#$[\]]/g, '_');
+                        const updates = {};
+                        updates[`users/${uid}/fcmToken`] = tok;
+                        updates[`users/${uid}/fcmTokens/${tokenClean}`] = true;
+                        await update(ref(db), updates);
+                        window.__orionFcmTokenSaved = true;
+                        console.log('[FCM] Native fallback synced token for user:', uid);
+                    }
+                } catch (err) {
+                    console.warn('[FCM] Native fallback token sync failed:', err);
+                }
+            }, 1500);
+        }
 
         // Foreground push notification received
         await PushNotifications.addListener('pushNotificationReceived', (notification) => {
@@ -1548,11 +1576,8 @@ if (typeof window.Orion?.native?.localNotifications?.addActionListener === 'func
     };
 
     if (n.appShortcuts?.isAvailable?.()) {
-        n.appShortcuts.set([
-            { id: 'games', title: 'Games', description: 'Open Orion Games Hub' },
-            { id: 'updates', title: 'Updates', description: 'View Orion Updates channel' },
-            { id: 'bugs', title: 'Bugs & Suggestions', description: 'Report a bug or idea' }
-        ]).catch?.(() => {});
+        // Do NOT overwrite dynamic conversation shortcuts with static Games/Updates/Bugs entries;
+        // Samsung One UI caps the long-press popup at 4 items (2 static from shortcuts.xml + 2 dynamic recent chats).
         n.appShortcuts.addClickListener?.((event) => {
             const sid = event?.shortcutId;
             if (!sid) return;
@@ -1633,9 +1658,67 @@ if (typeof window.Orion?.native?.localNotifications?.addActionListener === 'func
 
     // 10. Save to Gallery helper (@capacitor-community/media into 'Orion' album, Web download fallback)
     window.saveOrionMediaToGallery = async function(mediaUrl, options = {}) {
-        if (!mediaUrl) return false;
         const isVideo = Boolean(options.isVideo);
-        const rawUrl = String(mediaUrl).trim();
+        const rawUrl = String(mediaUrl || '').trim();
+        const isNativePlatform = Boolean(window.Capacitor?.isNativePlatform?.());
+        console.log('[OrionDownload]', { url: rawUrl, platform: isNativePlatform ? 'android-native' : 'web', method: 'saveOrionMediaToGallery', isVideo });
+        showNotification?.('Starting download...', 'info');
+
+        if (!rawUrl) {
+            const msg = 'DL-01: Missing or empty media URL';
+            console.error('[OrionDownload]', msg);
+            showNotification?.(`Download failed (${msg})`, 'error');
+            return false;
+        }
+        if (isVideo && isNativePlatform) {
+            if (/^(?:blob|data):/i.test(rawUrl)) {
+                const msg = 'DL-03: blob/data video URL could not be resolved to https://';
+                console.error('[OrionDownload]', msg, { rawUrl });
+                showNotification?.(`Download failed (${msg})`, 'error');
+                return false;
+            }
+            const driveIdVid = typeof n.extractGoogleDriveFileId === 'function'
+                ? n.extractGoogleDriveFileId(rawUrl)
+                : (typeof window.extractDriveFileId === 'function' ? window.extractDriveFileId(rawUrl) : null);
+            const normalizedVidUrl = typeof n.normalizeDriveDownloadUrl === 'function'
+                ? n.normalizeDriveDownloadUrl(rawUrl)
+                : rawUrl;
+            const vidName = options.filename || (driveIdVid ? `orion-video-${driveIdVid.slice(0, 10)}.mp4` : `orion-video-${Date.now()}.mp4`);
+            if (!window.OrionNative?.downloadVideoWithManager) {
+                const msg = 'DL-02: window.OrionNative.downloadVideoWithManager unavailable';
+                console.error('[OrionDownload]', msg);
+                showNotification?.(`Download failed (${msg})`, 'error');
+                return false;
+            }
+            if (!/^https?:/i.test(normalizedVidUrl)) {
+                const msg = `DL-03: Non-HTTP video URL (${normalizedVidUrl.slice(0, 32)})`;
+                console.error('[OrionDownload]', msg);
+                showNotification?.(`Download failed (${msg})`, 'error');
+                return false;
+            }
+            try {
+                console.log('[OrionDownload] downloadVideoWithManager:', { url: normalizedVidUrl, filename: vidName });
+                const res = await window.OrionNative.downloadVideoWithManager({
+                    url: normalizedVidUrl,
+                    filename: vidName,
+                    mimeType: options.mimeType || 'video/mp4'
+                });
+                if (res?.started) {
+                    showNotification?.(res.fallback ? 'Opening video download...' : 'Downloading video to Downloads...', 'info');
+                    return true;
+                }
+                const failReason = res?.reason || res?.error || 'DL-04: Unable to start download';
+                console.error('[OrionDownload] downloadVideoWithManager failed:', failReason, res);
+                showNotification?.(`Download failed (${failReason})`, 'error');
+                return false;
+            } catch (err) {
+                const rawErr = err?.message || String(err);
+                const msg = /^DL-\d{2}/.test(rawErr) ? rawErr : `DL-04: ${rawErr}`;
+                console.error('[OrionDownload] downloadVideoWithManager exception:', msg, err);
+                showNotification?.(`Download failed (${msg})`, 'error');
+                return false;
+            }
+        }
         if (isVideo && typeof n.downloadMedia === 'function') {
             const driveIdVid = typeof n.extractGoogleDriveFileId === 'function'
                 ? n.extractGoogleDriveFileId(rawUrl)
@@ -2138,25 +2221,39 @@ if (typeof window.Orion?.native?.localNotifications?.addActionListener === 'func
         }
         const vr = n.voiceRecorder;
         if (vr?.isAvailable?.()) {
-            const perm = await vr.requestPermissions();
-            if (!perm?.value) {
-                showNotification?.('Microphone permission is needed to record voice notes.', 'error');
-                return;
-            }
-            const ok = await vr.start();
-            if (!ok?.value) {
-                showNotification?.('Could not start recording.', 'error');
+            try {
+                const perm = await vr.requestPermissions();
+                if (!perm?.value) {
+                    console.error('[VOICE NOTE] Native permission denied:', perm);
+                    showNotification?.('Voice note failed (permission): Microphone permission denied.', 'error');
+                    return;
+                }
+                const ok = await vr.start();
+                if (!ok?.value) {
+                    console.error('[VOICE NOTE] Native recorder start failed:', ok);
+                    showNotification?.('Voice note failed (recorder): Could not start native recording.', 'error');
+                    return;
+                }
+            } catch (vrErr) {
+                console.error('[VOICE NOTE] Native recorder error:', vrErr);
+                showNotification?.(`Voice note failed (recorder): ${vrErr?.message || vrErr}`, 'error');
                 return;
             }
         } else if (navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined') {
             try {
+                if (window.Capacitor?.isNativePlatform?.() && window.OrionNative?.requestAudioPermission) {
+                    await window.OrionNative.requestAudioPermission().catch(() => {});
+                }
                 const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
                 _webChunks = [];
-                _webRecorder = new MediaRecorder(stream);
+                const preferredMimes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', ''];
+                const chosenMime = preferredMimes.find((m) => !m || MediaRecorder.isTypeSupported?.(m)) || '';
+                _webRecorder = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
                 _webRecorder.ondataavailable = (ev) => { if (ev.data?.size > 0) _webChunks.push(ev.data); };
-                _webRecorder.start();
-            } catch (_) {
-                showNotification?.('Microphone permission is needed to record voice notes.', 'error');
+                _webRecorder.start(250);
+            } catch (gumErr) {
+                console.error('[VOICE NOTE] getUserMedia/MediaRecorder failed:', gumErr);
+                showNotification?.(`Voice note failed (permission): ${gumErr?.message || 'Microphone access denied'}`, 'error');
                 return;
             }
         } else {
@@ -2195,31 +2292,51 @@ if (typeof window.Orion?.native?.localNotifications?.addActionListener === 'func
         resetRecUi();
         n.haptics?.impact?.('LIGHT');
         if (n.voiceRecorder?.isAvailable?.()) {
-            const res = await n.voiceRecorder.stop();
-            const b64 = res?.value?.recordDataBase64;
-            const mime = res?.value?.mimeType || 'audio/aac';
-            if (!b64) return;
-            const bin = atob(b64);
-            const bytes = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-            const ext = mime.includes('mp4') ? 'm4a' : (mime.includes('webm') ? 'webm' : 'aac');
-            const file = new File([bytes], `voice_${Date.now()}.${ext}`, { type: mime, lastModified: Date.now() });
-            await window.uploadAndSendOrionVoiceNote?.(file, res?.value?.msDuration || durationMs);
+            try {
+                const res = await n.voiceRecorder.stop();
+                let b64 = String(res?.value?.recordDataBase64 || '').trim();
+                const commaIdx = b64.indexOf(',');
+                if (b64.startsWith('data:') && commaIdx > 0) b64 = b64.slice(commaIdx + 1);
+                const mime = res?.value?.mimeType || 'audio/aac';
+                if (!b64) {
+                    console.error('[VOICE NOTE] Recorder returned empty base64:', res);
+                    showNotification?.('Voice note failed (recorder): Recording was empty.', 'error');
+                    return;
+                }
+                const bin = atob(b64);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                if (bytes.length === 0) {
+                    showNotification?.('Voice note failed (recorder): Recording was 0 bytes.', 'error');
+                    return;
+                }
+                const ext = mime.includes('mp4') ? 'm4a' : (mime.includes('webm') ? 'webm' : 'aac');
+                const file = new File([bytes], `voice_${Date.now()}.${ext}`, { type: mime, lastModified: Date.now() });
+                await window.uploadAndSendOrionVoiceNote?.(file, res?.value?.msDuration || durationMs);
+            } catch (stopErr) {
+                console.error('[VOICE NOTE] Native stop failed:', stopErr);
+                showNotification?.(`Voice note failed (recorder): ${stopErr?.message || stopErr}`, 'error');
+            }
         } else if (_webRecorder) {
             const rec = _webRecorder;
             _webRecorder = null;
             await new Promise((resolve) => {
                 rec.onstop = async () => {
                     rec.stream?.getTracks?.().forEach((t) => t.stop());
-                    const blob = new Blob(_webChunks, { type: rec.mimeType || 'audio/webm' });
+                    const chosenType = rec.mimeType || 'audio/webm';
+                    const blob = new Blob(_webChunks, { type: chosenType });
                     _webChunks = [];
                     if (blob.size > 0) {
-                        const file = new File([blob], `voice_${Date.now()}.webm`, { type: blob.type || 'audio/webm', lastModified: Date.now() });
+                        const ext = chosenType.includes('mp4') ? 'm4a' : 'webm';
+                        const file = new File([blob], `voice_${Date.now()}.${ext}`, { type: chosenType, lastModified: Date.now() });
                         await window.uploadAndSendOrionVoiceNote?.(file, durationMs);
+                    } else {
+                        console.error('[VOICE NOTE] Web MediaRecorder produced 0 bytes');
+                        showNotification?.('Voice note failed (recorder): No audio captured.', 'error');
                     }
                     resolve();
                 };
-                try { rec.stop(); } catch (_) { resolve(); }
+                try { rec.stop(); } catch (e) { console.error('[VOICE NOTE] stop error:', e); resolve(); }
             });
         }
     });
@@ -2622,6 +2739,22 @@ async function initCapacitorUpdater() {
             } catch (_) {}
         }
 
+        if (plugin && typeof plugin.current === 'function' && typeof plugin.reset === 'function') {
+            try {
+                const cur = await plugin.current();
+                const curId = cur?.bundle?.id ? String(cur.bundle.id) : 'builtin';
+                const curVer = cur?.bundle?.version ? String(cur.bundle.version).replace(/^v+/i, '').trim() : '';
+                if (curId !== 'builtin' && curVer && typeof CURRENT_APP_VERSION !== 'undefined' && compareSemver(curVer, CURRENT_APP_VERSION) < 0) {
+                    console.warn(`[OTA] Active bundle v${curVer} is older than bundled APK v${CURRENT_APP_VERSION} — resetting to builtin!`);
+                    try { localStorage.removeItem('orion_active_ota_version'); } catch (_) {}
+                    await plugin.reset();
+                    return;
+                }
+            } catch (staleErr) {
+                console.warn('[OTA] Stale bundle check skipped:', staleErr);
+            }
+        }
+
         if (plugin && typeof plugin.notifyAppReady === 'function') {
             await plugin.notifyAppReady();
             console.log('[OTA] notifyAppReady() called successfully.');
@@ -2856,9 +2989,21 @@ function syncAndroidApkDownloadUi(manifestArg = null) {
             if (subEl) subEl.textContent = subtitleParts.join(' \u00b7 ');
             if (dlBtn) {
                 dlBtn.href = apkUrl;
-                dlBtn.onclick = (e) => {
+                dlBtn.onclick = async (e) => {
                     if (window.Capacitor?.isNativePlatform?.()) {
                         e.preventDefault();
+                        const filename = cleanVer ? `Orion-v${cleanVer}.apk` : 'Orion-update.apk';
+                        if (window.OrionNative?.isAvailable?.('downloadAndInstallApk')) {
+                            try {
+                                const res = await window.OrionNative.downloadAndInstallApk({ url: apkUrl, filename });
+                                if (res?.status === 'unavailable') {
+                                    try { window.open(apkUrl, '_system'); } catch (_) { window.location.href = apkUrl; }
+                                }
+                                return;
+                            } catch (_) {
+                                // Fallback to system browser if native installer flow fails on older APK
+                            }
+                        }
                         try { window.open(apkUrl, '_system'); } catch (_) { window.location.href = apkUrl; }
                     }
                 };
@@ -2874,6 +3019,20 @@ function syncAndroidApkDownloadUi(manifestArg = null) {
     if (settingsBtn) {
         if (apkUrl) {
             settingsBtn.href = apkUrl;
+            settingsBtn.onclick = async (e) => {
+                if (window.Capacitor?.isNativePlatform?.() && window.OrionNative?.isAvailable?.('downloadAndInstallApk')) {
+                    e.preventDefault();
+                    const filename = cleanVer ? `Orion-v${cleanVer}.apk` : 'Orion-update.apk';
+                    try {
+                        const res = await window.OrionNative.downloadAndInstallApk({ url: apkUrl, filename });
+                        if (res?.status === 'unavailable') {
+                            try { window.open(apkUrl, '_system'); } catch (_) { window.location.href = apkUrl; }
+                        }
+                    } catch (_) {
+                        try { window.open(apkUrl, '_system'); } catch (_) { window.location.href = apkUrl; }
+                    }
+                }
+            };
             settingsBtn.style.display = 'inline-flex';
             if (settingsLabel) {
                 const details = [cleanVer ? `v${cleanVer}` : '', sizeText].filter(Boolean).join(' \u00b7 ');
@@ -3290,9 +3449,27 @@ async function sendPushNotification(recipientFcmToken, senderName, messageText, 
             })
         });
         const result = await response.json();
+        window.__orionLastOutgoingPushResult = {
+            at: Date.now(),
+            status: response.status,
+            recipientUid: extraData.recipientUid || '',
+            tokenPrefix: String(recipientFcmToken).slice(0, 12) + '...',
+            success: Boolean(result?.success),
+            delivered: result?.delivered ?? 0,
+            error: result?.error || null
+        };
+        const inlineEl = document.getElementById('notif-diag-inline-status');
+        if (inlineEl && window.isGlobalAdmin?.()) {
+            inlineEl.textContent = 'lastOutgoingPush: ' + JSON.stringify(window.__orionLastOutgoingPushResult);
+        }
         console.log('[FCM Worker] Push notification dispatch result:', result);
         return result;
     } catch (err) {
+        window.__orionLastOutgoingPushResult = {
+            at: Date.now(),
+            error: err?.message || String(err),
+            recipientUid: extraData.recipientUid || ''
+        };
         console.error('[FCM Worker] Failed to send push notification via Cloudflare Worker:', err);
     }
 }
@@ -5909,6 +6086,10 @@ function fetchMyProfile(uid) {
         document.getElementById('my-type-info').title = "Basic - free\nPremium - 1€";
 
         document.getElementById('open-admin-panel-btn').style.display = isAdmin ? 'block' : 'none';
+        const adminDiagContainer = document.getElementById('admin-only-notif-diagnostics');
+        if (adminDiagContainer) {
+            adminDiagContainer.style.display = isAdmin ? 'flex' : 'none';
+        }
         const o2RailAdminBtn = document.getElementById('o2-rail-admin');
         if (o2RailAdminBtn) {
             o2RailAdminBtn.style.display = (data.role === 'admin' || isAdmin) ? 'inline-flex' : 'none';
@@ -6948,6 +7129,7 @@ function initApp(myUid) {
                     const existing = allChatsStore.get(cid) || {};
                     allChatsStore.set(cid, { ...existing, id: cid, ...cData });
                     renderChatLink(cid, cData, myUid).catch(console.error);
+                    if (typeof window.syncOrionConversationShortcuts === 'function') window.syncOrionConversationShortcuts();
                     channelChecks.push(
                         Promise.all([
                             get(ref(db, `user_chats/${myUid}/${cid}`)),
@@ -8193,6 +8375,9 @@ function startChat(me, them, name) {
 }
 
 async function openChat(chatId, title) {
+    if (chatId && window.OrionNative?.isAvailable?.('clearConversationNotification')) {
+        window.OrionNative.clearConversationNotification({ chatId }).catch(() => {});
+    }
     if (window._orionDictationActive && typeof window.stopOrionDictation === 'function') {
         window.stopOrionDictation();
     }
@@ -19435,22 +19620,28 @@ window.Orion.sendGameInviteMessage = async function sendGameInviteMessage({
             allChatsStore.set(chatId, storedChat);
         }
 
-        // Fire push notifications for every other participant
-        recipientSet.forEach(async (rUid) => {
-            try {
-                const tokSnap = await get(ref(db, `users/${rUid}/fcmToken`));
-                const tok = tokSnap.val();
-                if (tok) {
-                    sendPushNotification(tok, myName, preview, {
-                        chatId,
-                        recipientUid: rUid,
-                        rawText: preview,
-                        gameId,
-                        gameType: resolvedType
-                    });
-                }
-            } catch (_) {}
-        });
+        // Fire push notifications for every other participant (deduplicated per gameId so stale lobbies never spam)
+        const dedupeKey = `orion_game_invite_pushed_${gameId}`;
+        let alreadyPushed = false;
+        try { alreadyPushed = localStorage.getItem(dedupeKey) === '1'; } catch (_) {}
+        if (!alreadyPushed && gameStatus === 'waiting') {
+            try { localStorage.setItem(dedupeKey, '1'); } catch (_) {}
+            recipientSet.forEach(async (rUid) => {
+                try {
+                    const tokSnap = await get(ref(db, `users/${rUid}/fcmToken`));
+                    const tok = tokSnap.val();
+                    if (tok) {
+                        sendPushNotification(tok, myName, preview, {
+                            chatId,
+                            recipientUid: rUid,
+                            rawText: preview,
+                            gameId,
+                            gameType: resolvedType
+                        });
+                    }
+                } catch (_) {}
+            });
+        }
 
         try {
             window.Orion?.stats?.trackMessage?.({
@@ -20742,6 +20933,481 @@ Orion.fn.openSidebarDrawer = openSidebarDrawer;
         checkNativePendingShare();
     }
     setTimeout(checkNativePendingShare, 1200);
+})();
+
+/* Batch 2 Android Conversations Suite hooks (shortcuts, open-chat, inline reply, mark-read) */
+(() => {
+    let _shortcutSyncTimer = null;
+
+    function syncOrionConversationShortcutsDebounced() {
+        if (!window.OrionNative?.isAvailable?.('syncConversationShortcuts')) return;
+        if (_shortcutSyncTimer) clearTimeout(_shortcutSyncTimer);
+        _shortcutSyncTimer = setTimeout(() => {
+            _shortcutSyncTimer = null;
+            try {
+                const seen = new Set();
+                const items = [];
+                document.querySelectorAll('#chats-list .chat-link[data-chat-id]').forEach((el) => {
+                    const chatId = el.dataset.chatId || '';
+                    if (!chatId || seen.has(chatId) || chatId === 'channel_orion_updates' || chatId === 'channel_bug_reports') return;
+                    if (el.dataset.isSaved === '1') return;
+                    seen.add(chatId);
+                    const title = el.dataset.chatTitle || el.querySelector('strong')?.textContent?.trim() || 'Orion Chat';
+                    const avatarUrl = el.querySelector('img')?.getAttribute('src') || '';
+                    const isGroup = el.classList.contains('group-link') || el.classList.contains('sub-channel') || String(chatId).startsWith('group_');
+                    const ts = Number(el.dataset.timestamp || 0);
+                    items.push({ chatId, title, avatarUrl, isGroup, ts });
+                });
+                if (items.length === 0 && typeof allChatsStore !== 'undefined' && allChatsStore instanceof Map) {
+                    for (const [chatId, meta] of allChatsStore.entries()) {
+                        if (!chatId || !meta || chatId === 'channel_orion_updates') continue;
+                        const title = meta.title || meta.name || meta.displayName || 'Orion Chat';
+                        const avatarUrl = meta.avatarUrl || meta.photoURL || meta.icon || '';
+                        const isGroup = Boolean(meta.groupId || meta.isGroup || String(chatId).startsWith('group_'));
+                        const ts = Number(meta.lastMessageTime || meta.timestamp || 0);
+                        items.push({ chatId, title, avatarUrl, isGroup, ts });
+                    }
+                }
+                items.sort((a, b) => b.ts - a.ts);
+                const top = items.slice(0, 4).map(({ chatId, title, avatarUrl, isGroup }) => ({
+                    chatId,
+                    title,
+                    avatarUrl,
+                    isGroup
+                }));
+                if (top.length > 0) {
+                    window.OrionNative.syncConversationShortcuts({ conversations: top }).catch(() => {});
+                }
+            } catch (_) {}
+        }, 1200);
+    }
+    window.syncOrionConversationShortcuts = syncOrionConversationShortcutsDebounced;
+
+    function handleOpenChatDetail(detail) {
+        if (!detail) return;
+        if (detail.action === 'new_message') {
+            if (typeof window.openNewChatModal === 'function') {
+                window.openNewChatModal();
+            }
+            return;
+        }
+        const chatId = String(detail.chatId || '').trim();
+        if (!chatId) return;
+        const resolvedId = (chatId === 'saved_messages' && typeof SAVED_MESSAGES_CHAT_ID !== 'undefined')
+            ? SAVED_MESSAGES_CHAT_ID
+            : chatId;
+        if (typeof openChat === 'function') {
+            setTimeout(() => {
+                openChat(resolvedId, detail.title || undefined).catch(() => {});
+            }, 80);
+        }
+    }
+
+    async function handleNotificationAction(action) {
+        if (!action || !action.chatId) return;
+        const chatId = String(action.chatId).trim();
+        if (action.type === 'inline-reply' && action.text) {
+            try {
+                if (typeof openChat === 'function' && orionState.currentChatId !== chatId) {
+                    await openChat(chatId);
+                }
+                const inp = document.getElementById('message-input');
+                if (inp && typeof sendMessage === 'function') {
+                    const prevVal = inp.value;
+                    inp.value = String(action.text);
+                    await sendMessage(null, { fromInlineReply: true });
+                    if (orionState.currentChatId !== chatId) inp.value = prevVal;
+                }
+            } catch (_) {}
+        } else if (action.type === 'mark-read') {
+            try {
+                if (window.OrionNative?.isAvailable?.('clearConversationNotification')) {
+                    window.OrionNative.clearConversationNotification({ chatId }).catch(() => {});
+                }
+                const myUid = auth?.currentUser?.uid;
+                if (myUid && chatId) {
+                    const updates = {};
+                    updates[`/unread/${myUid}/${chatId}`] = null;
+                    try {
+                        const mSnap = await get(query(ref(db, `messages/${chatId}`), limitToLast(25)));
+                        const vals = mSnap.val();
+                        if (vals && typeof vals === 'object') {
+                            Object.entries(vals).forEach(([msgId, msg]) => {
+                                if (!msg) return;
+                                const sender = msg.sender_id || msg.senderId || '';
+                                if (sender && sender !== myUid && !msg.viewedBy?.[myUid]) {
+                                    updates[`/messages/${chatId}/${msgId}/viewedBy/${myUid}`] = true;
+                                }
+                            });
+                        }
+                    } catch (_) {}
+                    await update(ref(db), updates);
+                }
+            } catch (err) {
+                console.warn('[MarkRead] RTDB sync error:', err);
+            }
+        }
+    }
+
+    async function flushPendingNotificationActions() {
+        if (!window.OrionNative?.isAvailable?.('consumePendingNotificationActions')) return;
+        try {
+            const res = await window.OrionNative.consumePendingNotificationActions();
+            const actions = Array.isArray(res?.actions) ? res.actions : [];
+            for (const act of actions) {
+                await handleNotificationAction(act);
+            }
+        } catch (_) {}
+    }
+
+    window.addEventListener('orion:open-chat', (e) => handleOpenChatDetail(e?.detail));
+    window.addEventListener('orion:inline-reply', (e) => handleNotificationAction(e?.detail));
+    window.addEventListener('orion:mark-read', (e) => handleNotificationAction(e?.detail));
+    window.addEventListener('orion:end-call', () => {
+        try {
+            window.Orion?.voice?.leaveVoiceRoom?.();
+            window.OrionNative?.stopLiveUpdate?.({ id: 'active_call' })?.catch?.(() => {});
+        } catch (_) {}
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+            flushPendingNotificationActions();
+        }
+        syncOrionConversationShortcutsDebounced();
+    });
+
+    function initConversationHooks() {
+        if (window.__orionPendingOpenChat) {
+            const pending = window.__orionPendingOpenChat;
+            window.__orionPendingOpenChat = null;
+            handleOpenChatDetail(pending);
+        }
+        flushPendingNotificationActions();
+        setTimeout(syncOrionConversationShortcutsDebounced, 3500);
+
+        // Keep native SharedPreferences synced with Firebase ID token & RTDB URL for background Mark as Read
+        const pushAuthToNative = async () => {
+            try {
+                const u = auth?.currentUser;
+                if (!u || !window.OrionNative?.syncNotificationAuth) return;
+                const idToken = await u.getIdToken();
+                const rtdbUrl = db?.app?.options?.databaseURL || 'https://orion-291b5-default-rtdb.europe-west1.firebasedatabase.app';
+                await window.OrionNative.syncNotificationAuth({ uid: u.uid, idToken, rtdbUrl });
+            } catch (_) {}
+        };
+        setTimeout(pushAuthToNative, 2000);
+        setInterval(pushAuthToNative, 25 * 60 * 1000);
+
+        // Sync admin-only diagnostics container visibility on boot
+        const adminDiagBox = document.getElementById('admin-only-notif-diagnostics');
+        if (adminDiagBox) {
+            adminDiagBox.style.display = window.isGlobalAdmin?.() ? 'flex' : 'none';
+        }
+
+        // User-facing "Check Notification Health" (available to all users)
+        const healthBtn = document.getElementById('btn-check-notif-health');
+        const healthStatusEl = document.getElementById('notif-health-status');
+        const healthCard = document.getElementById('notif-health-report-card');
+        const healthCardMsg = document.getElementById('notif-health-report-msg');
+        const healthSendBtn = document.getElementById('btn-notif-health-send-report');
+        const healthCancelBtn = document.getElementById('btn-notif-health-cancel-report');
+        let pendingSanitizedReport = null;
+
+        if (healthBtn && !healthBtn.dataset.bound) {
+            healthBtn.dataset.bound = '1';
+            healthBtn.addEventListener('click', async () => {
+                healthBtn.disabled = true;
+                pendingSanitizedReport = null;
+                if (healthCard) healthCard.style.display = 'none';
+                if (healthStatusEl) {
+                    healthStatusEl.textContent = 'Checking notification health...';
+                    healthStatusEl.style.color = '';
+                }
+                try {
+                    const isNativeApp = Boolean(window.Capacitor?.isNativePlatform?.());
+                    const hasBridge = Boolean(window.OrionNative && typeof window.OrionNative.getNotificationDiagnostics === 'function');
+                    let issueCode = '';
+                    let issueDesc = '';
+                    let sdkInt = 0;
+                    let notifPerm = false;
+                    let tokenSynced = false;
+                    let liveSupported = false;
+
+                    if (isNativeApp && !hasBridge) {
+                        issueCode = 'ORN-NAT-04';
+                        issueDesc = 'This app version is missing updated notification support. Please update Orion to the latest version.';
+                    } else if (isNativeApp && hasBridge) {
+                        const diag = await window.OrionNative.getNotificationDiagnostics();
+                        sdkInt = Number(diag?.sdkInt || 0);
+                        notifPerm = Boolean(diag?.notificationsEnabled);
+                        liveSupported = Boolean(diag?.hasPromotableCharacteristics);
+
+                        if (!notifPerm) {
+                            issueCode = 'ORN-PERM-01';
+                            issueDesc = 'Notifications are turned off in your phone settings for Orion.';
+                        } else {
+                            // Verify native FCM token exists and is synced to RTDB
+                            let tok = '';
+                            try {
+                                const tRes = await window.OrionNative.getFcmToken();
+                                tok = String(tRes?.token || '').trim();
+                            } catch (_) {}
+                            const uid = auth?.currentUser?.uid || '';
+                            if (tok && uid) {
+                                try {
+                                    const tokenClean = tok.replace(/[.#$[\]]/g, '_');
+                                    const updates = {};
+                                    updates[`users/${uid}/fcmToken`] = tok;
+                                    updates[`users/${uid}/fcmTokens/${tokenClean}`] = true;
+                                    await update(ref(db), updates);
+                                    tokenSynced = true;
+                                } catch (_) {
+                                    tokenSynced = false;
+                                }
+                            }
+                            if (!tok || !tokenSynced) {
+                                issueCode = 'ORN-TOKEN-02';
+                                issueDesc = 'Your device push token could not be registered with Orion.';
+                            } else {
+                                // Lightweight server push health check (no raw body shown to user)
+                                try {
+                                    const headers = { 'Content-Type': 'application/json' };
+                                    const idToken = await auth.currentUser?.getIdToken?.();
+                                    if (idToken) headers['Authorization'] = `Bearer ${idToken}`;
+                                    const resp = await fetch(`${CLOUDFLARE_FCM_WORKER_URL}/health`, { method: 'GET', headers });
+                                    if (!resp.ok && resp.status >= 500) {
+                                        issueCode = 'ORN-PUSH-500';
+                                        issueDesc = 'Orion\'s notification server is temporarily unavailable.';
+                                    }
+                                } catch (_) {
+                                    issueCode = 'ORN-PUSH-500';
+                                    issueDesc = 'Unable to reach Orion\'s notification server.';
+                                }
+                            }
+                        }
+
+                        if (!issueCode && sdkInt >= 36 && !diag?.canPostPromoted) {
+                            issueCode = 'ORN-LIVE-03';
+                            issueDesc = 'Android 16 Live Notifications are not enabled for Orion in system settings.';
+                        }
+                    } else {
+                        // Web browser check
+                        notifPerm = (typeof Notification !== 'undefined' && Notification.permission === 'granted');
+                        if (!notifPerm) {
+                            issueCode = 'ORN-PERM-01';
+                            issueDesc = 'Browser notifications are disabled for Orion.';
+                        } else {
+                            tokenSynced = true;
+                        }
+                    }
+
+                    if (!issueCode) {
+                        if (healthStatusEl) {
+                            healthStatusEl.textContent = 'All set — notifications look healthy!';
+                            healthStatusEl.style.color = '#00ff88';
+                        }
+                    } else {
+                        // Strictly sanitized report payload: NO tokens, NO auth headers, NO keys, NO raw workerBody, NO message text
+                        pendingSanitizedReport = {
+                            code: issueCode,
+                            category: 'Notifications',
+                            appVersion: typeof CURRENT_APP_VERSION !== 'undefined' ? String(CURRENT_APP_VERSION) : '',
+                            sdkInt,
+                            flags: { notifPerm, tokenSynced, liveSupported },
+                            timestamp: new Date().toISOString()
+                        };
+                        if (healthStatusEl) {
+                            healthStatusEl.textContent = issueDesc;
+                            healthStatusEl.style.color = '#fbbf24';
+                        }
+                        if (healthCard && healthCardMsg) {
+                            healthCardMsg.textContent = `Notification check found an issue (Code: ${issueCode}). Send an automatic diagnostic report to Bugs & Suggestions?`;
+                            healthCard.style.display = 'block';
+                        }
+                    }
+                } catch (_) {
+                    if (healthStatusEl) {
+                        healthStatusEl.textContent = 'Could not complete the notification check right now.';
+                        healthStatusEl.style.color = '#ff6b6b';
+                    }
+                } finally {
+                    healthBtn.disabled = false;
+                }
+            });
+        }
+
+        if (healthCancelBtn && !healthCancelBtn.dataset.bound) {
+            healthCancelBtn.dataset.bound = '1';
+            healthCancelBtn.addEventListener('click', () => {
+                pendingSanitizedReport = null;
+                if (healthCard) healthCard.style.display = 'none';
+            });
+        }
+
+        if (healthSendBtn && !healthSendBtn.dataset.bound) {
+            healthSendBtn.dataset.bound = '1';
+            healthSendBtn.addEventListener('click', async () => {
+                if (!pendingSanitizedReport) return;
+                const code = pendingSanitizedReport.code;
+                const lastSentKey = `orion_notif_diag_sent_${code}`;
+                try {
+                    const lastAt = Number(localStorage.getItem(lastSentKey) || 0);
+                    if (Date.now() - lastAt < 60000) {
+                        if (healthCard) healthCard.style.display = 'none';
+                        if (healthStatusEl) healthStatusEl.textContent = 'Report already sent recently — thank you!';
+                        return;
+                    }
+                } catch (_) {}
+
+                healthSendBtn.disabled = true;
+                try {
+                    const summaryLine = `Notification Health Diagnostic: ${JSON.stringify(pendingSanitizedReport)}`;
+                    const userName = auth?.currentUser?.displayName || auth?.currentUser?.email?.split('@')?.[0] || 'User';
+                    if (typeof window.dispatchBugReportToAppsScript === 'function') {
+                        await window.dispatchBugReportToAppsScript({
+                            username: userName,
+                            message: summaryLine,
+                            category: 'bug'
+                        });
+                    }
+                    try { localStorage.setItem(lastSentKey, String(Date.now())); } catch (_) {}
+                    pendingSanitizedReport = null;
+                    if (healthCard) healthCard.style.display = 'none';
+                    if (healthStatusEl) {
+                        healthStatusEl.textContent = 'Report sent to Bugs & Suggestions — thank you!';
+                        healthStatusEl.style.color = '#00ff88';
+                    }
+                } catch (_) {
+                    if (healthStatusEl) {
+                        healthStatusEl.textContent = 'Could not send the report right now. Please try again later.';
+                        healthStatusEl.style.color = '#ff6b6b';
+                    }
+                } finally {
+                    healthSendBtn.disabled = false;
+                }
+            });
+        }
+
+        // Admin-only diagnostic buttons inside Settings -> Notifications & Speech
+        const notifInlineStatus = document.getElementById('notif-diag-inline-status');
+        const realPushBtn = document.getElementById('btn-send-real-push-test');
+        const livePillTabBtn = document.getElementById('btn-test-samsung-live-pill');
+
+        if (realPushBtn && !realPushBtn.dataset.bound) {
+            realPushBtn.dataset.bound = '1';
+            realPushBtn.addEventListener('click', async () => {
+                if (notifInlineStatus) notifInlineStatus.textContent = 'Fetching native FCM token & sending real push...';
+                realPushBtn.disabled = true;
+                try {
+                    if (!window.OrionNative) {
+                        if (notifInlineStatus) notifInlineStatus.textContent = 'Error: window.OrionNative is missing on this WebView.';
+                        return;
+                    }
+                    const uid = auth?.currentUser?.uid || '';
+                    let tok = '';
+                    if (typeof window.OrionNative.getFcmToken === 'function') {
+                        const tokRes = await window.OrionNative.getFcmToken();
+                        tok = String(tokRes?.token || '').trim();
+                    }
+                    if (!tok && window.__orionLastFcmToken) tok = String(window.__orionLastFcmToken).trim();
+
+                    let tokenSavedInRtdb = false;
+                    if (tok && uid) {
+                        try {
+                            const tokenClean = tok.replace(/[.#$[\]]/g, '_');
+                            const updates = {};
+                            updates[`users/${uid}/fcmToken`] = tok;
+                            updates[`users/${uid}/fcmTokens/${tokenClean}`] = true;
+                            await update(ref(db), updates);
+                            window.__orionLastFcmToken = tok;
+                            window.__orionFcmTokenSaved = true;
+                            tokenSavedInRtdb = true;
+                        } catch (e) {
+                            tokenSavedInRtdb = false;
+                        }
+                    }
+
+                    let workerStatus = 0;
+                    let workerBody = 'no_token';
+                    if (tok) {
+                        const headers = { 'Content-Type': 'application/json' };
+                        try {
+                            const idToken = await auth.currentUser?.getIdToken?.();
+                            if (idToken) headers['Authorization'] = `Bearer ${idToken}`;
+                        } catch (_) {}
+                        const resp = await fetch(CLOUDFLARE_FCM_WORKER_URL, {
+                            method: 'POST',
+                            headers,
+                            body: JSON.stringify({
+                                recipientFcmToken: tok,
+                                recipientUid: uid,
+                                senderName: 'Orion Push Test',
+                                chatTitle: 'Orion Push Test',
+                                isDm: true,
+                                messageText: 'Real FCM push test succeeded!',
+                                rawText: 'Real FCM push test succeeded!',
+                                chatId: 'orion_diag_test',
+                                senderId: uid
+                            })
+                        });
+                        workerStatus = resp.status;
+                        workerBody = (await resp.text()).slice(0, 180);
+                    }
+
+                    if (notifInlineStatus) {
+                        notifInlineStatus.textContent = JSON.stringify({
+                            tokenSavedInRtdb,
+                            workerStatus,
+                            workerBody,
+                            lastOutgoingPushResult: window.__orionLastOutgoingPushResult || null
+                        });
+                    }
+                } catch (err) {
+                    if (notifInlineStatus) notifInlineStatus.textContent = 'Real push test error: ' + (err?.message || err);
+                } finally {
+                    realPushBtn.disabled = false;
+                }
+            });
+        }
+
+        if (livePillTabBtn && !livePillTabBtn.dataset.bound) {
+            livePillTabBtn.dataset.bound = '1';
+            livePillTabBtn.addEventListener('click', async () => {
+                if (notifInlineStatus) notifInlineStatus.textContent = 'Posting Samsung Live Pill...';
+                try {
+                    if (!window.OrionNative || typeof window.OrionNative.startOrUpdateLiveUpdate !== 'function') {
+                        if (notifInlineStatus) notifInlineStatus.textContent = 'Error: window.OrionNative is missing on this WebView.';
+                        return;
+                    }
+                    const res = await window.OrionNative.startOrUpdateLiveUpdate({
+                        id: 'orion_live_test',
+                        title: 'Orion',
+                        subtitle: 'Live Pill active — tap Dismiss to clear',
+                        shortText: '1 new',
+                        chatId: 'orion_diag_test'
+                    });
+                    const diag = window.OrionNative.getNotificationDiagnostics
+                        ? await window.OrionNative.getNotificationDiagnostics()
+                        : {};
+                    if (notifInlineStatus) {
+                        notifInlineStatus.textContent = JSON.stringify({
+                            canPostPromoted: diag?.canPostPromoted ?? res?.canPostPromoted,
+                            hasPromotableCharacteristics: res?.hasPromotableCharacteristics ?? diag?.hasPromotableCharacteristics,
+                            sdkInt: diag?.sdkInt || 0
+                        });
+                    }
+                } catch (err) {
+                    if (notifInlineStatus) notifInlineStatus.textContent = 'Live Pill error: ' + (err?.message || err);
+                }
+            });
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initConversationHooks, { once: true });
+    } else {
+        initConversationHooks();
+    }
 })();
 
 /* Dynamic composer height observer so messages & typing indicator never overlap */

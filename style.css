@@ -33093,7 +33093,7 @@ body.orion-beta .reaction-sticker-img {
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 5px 12px;
+    padding: calc(max(env(safe-area-inset-top, 0px), 34px) + 8px) 12px 6px;
     font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.01em;
@@ -33317,31 +33317,6 @@ body.orion-beta .reaction-sticker-img {
 }
 .orion-app-icon-thumb.is-crimson {
     background: radial-gradient(circle at 50% 30%, #881337, #140308);
-}
-
-/* Speech-to-Text Dictation Pill */
-.orion-dictation-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    align-self: center;
-    margin: 0 auto 6px;
-    padding: 6px 14px;
-    border-radius: 999px;
-    background: rgba(124, 58, 237, 0.22);
-    border: 1px solid rgba(167, 139, 250, 0.45);
-    color: #ede9fe;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-}
-.orion-dictation-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #fb7185;
-    box-shadow: 0 0 10px rgba(251, 113, 133, 0.9);
-    animation: orionOfflinePulse 1s ease-in-out infinite;
 }
 
 /* Fullscreen Watch Together Brightness Swipe Pill */

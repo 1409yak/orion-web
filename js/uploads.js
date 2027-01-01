@@ -283,31 +283,50 @@ window.uploadAndSendOrionVoiceNote = async function(audioFile, durationMs = 0) {
     if (!basePath) return false;
     try {
         showNotification?.('Sending voice note...', 'info');
-        const uploaded = await uploadMediaToDrive(audioFile, 'chat');
+        let uploaded;
+        try {
+            uploaded = await uploadMediaToDrive(audioFile, 'chat');
+        } catch (uploadErr) {
+            console.error('[VOICE NOTE] Upload stage failed:', uploadErr);
+            showNotification?.(`Voice note failed (upload): ${uploadErr?.message || uploadErr}`, 'error');
+            return false;
+        }
         const fileId = uploaded?.id || uploaded?.fileId || '';
         const audioUrl = uploaded?.url || (fileId ? `${CLOUDFLARE_FCM_WORKER_URL}/download-file/${encodeURIComponent(fileId)}?name=${encodeURIComponent(audioFile.name)}` : '');
-        if (!audioUrl) throw new Error('Upload returned no URL');
+        if (!audioUrl) {
+            const msg = 'Upload returned no URL';
+            console.error('[VOICE NOTE] Upload stage failed:', msg, uploaded);
+            showNotification?.(`Voice note failed (upload): ${msg}`, 'error');
+            return false;
+        }
         const senderName = (typeof window.getCurrentUserDisplayName === 'function' ? window.getCurrentUserDisplayName() : '') || 'User';
         const ts = typeof window.getServerTime === 'function' ? window.getServerTime() : Date.now();
         const msgRef = push(ref(db, basePath));
-        await set(msgRef, {
-            sender_id: myUid,
-            sender_name: senderName,
-            type: 'audio',
-            audioUrl,
-            fileId,
-            durationMs: Math.max(0, Math.round(Number(durationMs) || 0)),
-            mimeType: audioFile.type || 'audio/aac',
-            text: '',
-            createdAt: serverTimestamp(),
-            timestamp: ts
-        });
+        try {
+            await set(msgRef, {
+                sender_id: myUid,
+                sender_name: senderName,
+                type: 'audio',
+                audioUrl,
+                fileId,
+                durationMs: Math.max(0, Math.round(Number(durationMs) || 0)),
+                mimeType: audioFile.type || 'audio/mp4',
+                text: '',
+                createdAt: serverTimestamp(),
+                timestamp: ts
+            });
+        } catch (sendErr) {
+            console.error('[VOICE NOTE] Send stage failed:', sendErr);
+            showNotification?.(`Voice note failed (send): ${sendErr?.message || sendErr}`, 'error');
+            return false;
+        }
         window.Orion?.stats?.trackMedia?.('audio');
         window.Orion?.native?.haptics?.impact?.('LIGHT');
         return true;
     } catch (err) {
-        console.error('[VOICE NOTE] Upload failed:', err);
-        showNotification?.('Failed to send voice note.', 'error');
+        console.error('[VOICE NOTE] Failed:', err);
+        const reason = err?.message || String(err || 'Unknown error');
+        showNotification?.(`Voice note failed (send): ${reason}`, 'error');
         return false;
     }
 };
@@ -2656,17 +2675,69 @@ if (downloadViewerBtn) {
 
         try {
             if (isVideoView) {
-                const videoUrl = window.currentViewingVideoUrl
-                    || downloadViewerBtn.dataset.videoUrl
-                    || modalVideo?.dataset?.videoUrl
-                    || modal?.dataset?.videoUrl
-                    || window.currentViewingImage
-                    || modalVideo?.src;
-                if (!videoUrl) return;
+                showNotification?.('Starting download...', 'info');
+                const videoUrl = [
+                    window.currentViewingVideoUrl,
+                    downloadViewerBtn.dataset.videoUrl,
+                    modalVideo?.dataset?.videoUrl,
+                    modal?.dataset?.videoUrl,
+                    window.currentViewingImage,
+                    modalVideo?.src
+                ].find((u) => u && !/^blob:/i.test(String(u).trim())) || '';
+                const anyCandidate = window.currentViewingVideoUrl || modalVideo?.currentSrc || modalVideo?.src || '';
+                const isNativePlatform = Boolean(window.Capacitor?.isNativePlatform?.());
+                console.log('[OrionDownload]', { url: videoUrl || anyCandidate, platform: isNativePlatform ? 'android-native' : 'web', method: 'lightbox-btn' });
+                if (!videoUrl) {
+                    const code = /^(?:blob|data):/i.test(String(anyCandidate).trim()) ? 'DL-03' : 'DL-01';
+                    const msg = code === 'DL-03'
+                        ? 'DL-03: blob/data video URL could not be resolved to https://'
+                        : 'DL-01: Missing or empty video URL';
+                    console.error('[OrionDownload]', msg, { anyCandidate });
+                    showNotification?.(`Download failed (${msg})`, 'error');
+                    return;
+                }
                 const driveId = window.extractDriveFileId(videoUrl);
                 const suggestedName = driveId
                     ? `orion-video-${driveId.slice(0, 10)}.mp4`
                     : `orion-video-${Date.now()}.mp4`;
+                const dlUrl = (typeof window.Orion?.native?.normalizeDriveDownloadUrl === 'function')
+                    ? window.Orion.native.normalizeDriveDownloadUrl(videoUrl)
+                    : videoUrl;
+                if (isNativePlatform) {
+                    if (!window.OrionNative?.downloadVideoWithManager) {
+                        const msg = 'DL-02: window.OrionNative.downloadVideoWithManager unavailable';
+                        console.error('[OrionDownload]', msg);
+                        showNotification?.(`Download failed (${msg})`, 'error');
+                        return;
+                    }
+                    if (!/^https?:/i.test(dlUrl)) {
+                        const msg = `DL-03: Non-HTTP video URL (${dlUrl.slice(0, 32)})`;
+                        console.error('[OrionDownload]', msg);
+                        showNotification?.(`Download failed (${msg})`, 'error');
+                        return;
+                    }
+                    try {
+                        const dmRes = await window.OrionNative.downloadVideoWithManager({
+                            url: dlUrl,
+                            filename: suggestedName,
+                            mimeType: 'video/mp4'
+                        });
+                        if (dmRes?.started) {
+                            showNotification?.(dmRes.fallback ? 'Opening video download...' : 'Downloading video to Downloads...', 'info');
+                            return;
+                        }
+                        const failReason = dmRes?.reason || dmRes?.error || 'DL-04: DownloadManager failed';
+                        console.error('[OrionDownload] Lightbox DownloadManager failed:', failReason, dmRes);
+                        showNotification?.(`Download failed (${failReason})`, 'error');
+                        return;
+                    } catch (dmErr) {
+                        const rawErr = dmErr?.message || String(dmErr);
+                        const msg = /^DL-\d{2}/.test(rawErr) ? rawErr : `DL-04: ${rawErr}`;
+                        console.error('[OrionDownload] Lightbox DownloadManager exception:', msg, dmErr);
+                        showNotification?.(`Download failed (${msg})`, 'error');
+                        return;
+                    }
+                }
                 if (window.Orion?.native?.downloadMedia) {
                     const res = await window.Orion.native.downloadMedia({
                         url: videoUrl,
@@ -2675,7 +2746,8 @@ if (downloadViewerBtn) {
                         buttonEl: downloadViewerBtn
                     });
                     if (res && res.ok === false && res.error) {
-                        console.warn('[LIGHTBOX] downloadMedia reported failure:', res.error);
+                        console.error('[OrionDownload] Lightbox downloadMedia failure:', res.error);
+                        showNotification?.(`Download failed (${res.error})`, 'error');
                     }
                 } else if (typeof window.downloadOrionFile === 'function') {
                     await window.downloadOrionFile(driveId || videoUrl, suggestedName);
@@ -2684,7 +2756,10 @@ if (downloadViewerBtn) {
             }
 
             const currentImageUrl = window.currentViewingImage || document.getElementById('viewer-main-img')?.src;
-            if (!currentImageUrl) return;
+            if (!currentImageUrl) {
+                showNotification?.('Download failed (DL-01: missing image URL)', 'error');
+                return;
+            }
 
             const driveId = window.extractDriveFileId(currentImageUrl);
             const suggestedName = driveId
@@ -2693,7 +2768,10 @@ if (downloadViewerBtn) {
 
             await window.downloadOrionFile(driveId || currentImageUrl, suggestedName);
         } catch (err) {
-            console.warn('[LIGHTBOX] download handler failed:', err);
+            const rawErr = err?.message || String(err);
+            const msg = /^DL-\d{2}/.test(rawErr) ? rawErr : `DL-07: ${rawErr}`;
+            console.error('[OrionDownload] Lightbox download handler failed:', msg, err);
+            showNotification?.(`Download failed (${msg})`, 'error');
         }
     };
 }

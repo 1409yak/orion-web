@@ -1919,9 +1919,14 @@
         const opts = options || {};
         const rawUrl = String(opts.url || '').trim();
         const resolvedUrl = _resolveRemoteUrl(rawUrl, opts.remoteUrl);
+        const platformLabel = isNative() ? 'android-native' : 'web';
+        console.log('[OrionDownload]', { url: resolvedUrl || rawUrl, platform: platformLabel, method: 'downloadMedia' });
+
         if (!resolvedUrl) {
-            _showDownloadToast("Couldn't download video. Please try again.", 'error');
-            return { ok: false, error: 'Missing media URL' };
+            const msg = 'DL-01: Missing or empty video URL';
+            console.error('[OrionDownload]', msg);
+            _showDownloadToast('Download failed (' + msg + ')', 'error', null, 8000);
+            return { ok: false, code: 'DL-01', error: msg };
         }
 
         const isVideoHint = String(opts.mimeType || '').toLowerCase().indexOf('video/') === 0
@@ -1935,15 +1940,57 @@
         const buttonEl = opts.buttonEl || null;
 
         if (_activeMediaDownloads.has(lockKey)) {
+            _showDownloadToast('Download already in progress...', 'info', null, 3000);
             return { ok: true, method: 'in_progress', url: resolvedUrl };
         }
         _activeMediaDownloads.add(lockKey);
         _setDownloadButtonBusy(buttonEl, true);
 
         const labelWord = isVideo ? 'video' : 'media';
-        const progressToast = _showDownloadToast('Downloading ' + labelWord + '...', 'info', null, 120000);
+        const progressToast = _showDownloadToast('Starting download...', 'info', null, 120000);
 
         try {
+            if (isNative() && isVideo && /^https?:\/\//i.test(resolvedUrl)) {
+                const plugin = getOrionNativePlugin();
+                if (plugin && typeof plugin.downloadVideoWithManager === 'function') {
+                    console.log('[OrionDownload] routing to OrionNative.downloadVideoWithManager', { url: resolvedUrl, filename: safeFilename });
+                    try {
+                        const dmRes = await plugin.downloadVideoWithManager({
+                            url: resolvedUrl,
+                            filename: safeFilename,
+                            mimeType: resolvedMime
+                        });
+                        progressToast.dismiss();
+                        if (dmRes && dmRes.started) {
+                            _showDownloadToast(dmRes.fallback ? 'Opening video download...' : 'Downloading video to Downloads...', 'info', null, 5000);
+                            return { ok: true, method: dmRes.fallback || 'download_manager', url: resolvedUrl, downloadId: dmRes.downloadId };
+                        }
+                        const dmErrMsg = (dmRes && (dmRes.reason || dmRes.error || dmRes.message)) || 'DL-04: DownloadManager did not start';
+                        console.error('[OrionDownload] downloadVideoWithManager failed:', dmErrMsg, dmRes);
+                        _showDownloadToast('Download failed (' + dmErrMsg + ')', 'error', null, 9000);
+                        return { ok: false, error: dmErrMsg };
+                    } catch (dmExc) {
+                        progressToast.dismiss();
+                        const dmExcMsg = (dmExc && dmExc.message) ? dmExc.message : String(dmExc);
+                        const formatted = /^DL-\d{2}/.test(dmExcMsg) ? dmExcMsg : ('DL-04: ' + dmExcMsg);
+                        console.error('[OrionDownload] downloadVideoWithManager exception:', formatted, dmExc);
+                        _showDownloadToast('Download failed (' + formatted + ')', 'error', null, 9000);
+                        return { ok: false, error: formatted };
+                    }
+                } else {
+                    console.error('[OrionDownload] DL-02: OrionNative.downloadVideoWithManager unavailable on native Android');
+                    _showDownloadToast('Download failed (DL-02): native downloader unavailable', 'error', null, 8000);
+                }
+            }
+
+            if (isNative() && isVideo && /^(?:blob|data):/i.test(resolvedUrl)) {
+                progressToast.dismiss();
+                const msg = 'DL-03: blob/data video URL could not be resolved to https://';
+                console.error('[OrionDownload]', msg, { rawUrl, resolvedUrl });
+                _showDownloadToast('Download failed (' + msg + ')', 'error', null, 9000);
+                return { ok: false, code: 'DL-03', error: msg };
+            }
+
             if (isNative() && hasPlugin('Filesystem')) {
                 const fsPlugin = getPlugin('Filesystem');
                 const destPath = 'Orion/' + safeFilename;
@@ -2106,23 +2153,26 @@
                 _showDownloadToast('Download started', 'success');
                 return { ok: true, method: 'fetch', url: resolvedUrl };
             } catch (webErr) {
-                console.warn('[Orion.native] Web fetch download blocked/failed, using direct fallback:', webErr);
+                const webMsg = 'DL-07: ' + ((webErr && webErr.message) ? webErr.message : String(webErr));
+                console.error('[OrionDownload] Web fetch download blocked/failed, using direct fallback:', webMsg, webErr);
                 _triggerDirectAnchorDownload(resolvedUrl);
                 progressToast.dismiss();
-                _showDownloadToast('Download started', 'info');
-                return { ok: true, method: 'fallback', url: resolvedUrl };
+                _showDownloadToast('Download started (' + webMsg + ')', 'info', null, 6000);
+                return { ok: true, method: 'fallback', warning: webMsg, url: resolvedUrl };
             }
         } catch (err) {
             progressToast.dismiss();
-            console.warn('[Orion.native] downloadMedia failed:', err);
+            const rawErr = (err && err.message) ? err.message : String(err);
+            const errCodeMsg = /^DL-\d{2}/.test(rawErr) ? rawErr : ('DL-07: ' + rawErr);
+            console.error('[OrionDownload] downloadMedia failed:', errCodeMsg, err);
             if (/^https?:\/\//i.test(resolvedUrl)) {
                 if (isNative()) await _openNativeDownloadFallback(resolvedUrl);
                 else _triggerDirectAnchorDownload(resolvedUrl);
-                _showDownloadToast('Download started', 'info');
-                return { ok: true, method: 'fallback', url: resolvedUrl };
+                _showDownloadToast('Fallback started (' + errCodeMsg + ')', 'info', null, 8000);
+                return { ok: true, method: 'fallback', warning: errCodeMsg, url: resolvedUrl };
             }
-            _showDownloadToast("Couldn't download " + labelWord + '. Please try again.', 'error');
-            return { ok: false, error: (err && err.message) ? err.message : String(err) };
+            _showDownloadToast('Download failed (' + errCodeMsg + ')', 'error', null, 9000);
+            return { ok: false, error: errCodeMsg };
         } finally {
             _activeMediaDownloads.delete(lockKey);
             _setDownloadButtonBusy(buttonEl, false);
@@ -2548,5 +2598,434 @@
     }
     if (privacyScreen.isAvailable() && isPrivacyScreenPrefEnabled()) {
         privacyScreen.enable().catch(() => {});
+    }
+
+    // Consolidated OrionNativePlugin bridge (Batch 1-3 native Android upgrades)
+    // Cache the single Capacitor 8 plugin proxy instead of re-calling registerPlugin() per call.
+    let _cachedOrionNativePlugin = null;
+    function getOrionNativePlugin() {
+        if (!isNative()) return null;
+        if (_cachedOrionNativePlugin) return _cachedOrionNativePlugin;
+        try {
+            const cap = getCap();
+            if (cap?.Plugins?.OrionNative) {
+                _cachedOrionNativePlugin = cap.Plugins.OrionNative;
+                return _cachedOrionNativePlugin;
+            }
+            if (typeof cap?.registerPlugin === 'function') {
+                _cachedOrionNativePlugin = cap.registerPlugin('OrionNative');
+                return _cachedOrionNativePlugin;
+            }
+            // Fallback direct nativePromise wrapper for Capacitor 8 if registerPlugin wasn't exposed
+            if (typeof cap?.nativePromise === 'function') {
+                const methods = [
+                    'getNativeCapabilities', 'getDebugState', 'setPrivacyScreen',
+                    'canUseBiometrics', 'authenticateBiometric', 'haptic',
+                    'saveToGallery', 'shareNative', 'downloadAndInstallApk', 'enterPip',
+                    'syncConversationShortcuts', 'showConversationNotification',
+                    'clearConversationNotification', 'consumePendingNotificationActions',
+                    'canPostLiveUpdates', 'openLiveUpdatesSettings',
+                    'startOrUpdateLiveUpdate', 'stopLiveUpdate',
+                    'playBackgroundAudio', 'pauseBackgroundAudio', 'resumeBackgroundAudio',
+                    'seekBackgroundAudio', 'stopBackgroundAudio', 'setProximityEarpiece',
+                    'getFcmToken', 'getNotificationDiagnostics',
+                    'downloadVideoWithManager', 'syncNotificationAuth', 'requestAudioPermission'
+                ];
+                const proxy = {};
+                methods.forEach((m) => {
+                    proxy[m] = (opts) => cap.nativePromise('OrionNative', m, opts || {});
+                });
+                if (typeof cap.addListener === 'function') {
+                    proxy.addListener = (evt, cb) => cap.addListener('OrionNative', evt, cb);
+                }
+                _cachedOrionNativePlugin = proxy;
+                return _cachedOrionNativePlugin;
+            }
+        } catch (err) {
+            console.warn('[OrionNative] Failed resolving plugin:', err);
+        }
+        return null;
+    }
+
+    function isOrionNativeMethodAvailable(methodName) {
+        const plugin = getOrionNativePlugin();
+        if (!plugin) return false;
+        if (methodName && typeof plugin[methodName] !== 'function') return false;
+        return true;
+    }
+
+    const orionNativeBridge = {
+        isAvailable(methodName) {
+            return isOrionNativeMethodAvailable(methodName);
+        },
+        async getNativeCapabilities() {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.getNativeCapabilities !== 'function') {
+                return { capabilities: [], versionCode: 0, versionName: '', sdkInt: 0 };
+            }
+            try {
+                return await plugin.getNativeCapabilities();
+            } catch (_) {
+                return { capabilities: [], versionCode: 0, versionName: '', sdkInt: 0 };
+            }
+        },
+        async setPrivacyScreen(options) {
+            const plugin = getOrionNativePlugin();
+            const enabled = Boolean(options && typeof options === 'object' ? options.enabled : options);
+            if (!plugin || typeof plugin.setPrivacyScreen !== 'function') {
+                return { enabled: false, supported: false };
+            }
+            try {
+                return await plugin.setPrivacyScreen({ enabled });
+            } catch (_) {
+                return { enabled: false, supported: false };
+            }
+        },
+        async canUseBiometrics() {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.canUseBiometrics !== 'function') {
+                return { available: false, strongAvailable: false, deviceCredentialAvailable: false, status: 'unavailable' };
+            }
+            try {
+                return await plugin.canUseBiometrics();
+            } catch (_) {
+                return { available: false, strongAvailable: false, deviceCredentialAvailable: false, status: 'error' };
+            }
+        },
+        async authenticateBiometric(options = {}) {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.authenticateBiometric !== 'function') {
+                return { authenticated: false, errorCode: -1, errorMessage: 'Biometrics unavailable' };
+            }
+            suppressNextLock(10000);
+            try {
+                return await plugin.authenticateBiometric({
+                    title: options.title || 'Unlock Orion',
+                    subtitle: options.subtitle || 'Verify your identity to continue',
+                    negativeButtonText: options.negativeButtonText || 'Cancel'
+                });
+            } catch (err) {
+                return { authenticated: false, errorCode: -1, errorMessage: err?.message || 'Biometric error' };
+            }
+        },
+        async haptic(options = {}) {
+            const plugin = getOrionNativePlugin();
+            const style = typeof options === 'string' ? options : (options.style || 'light');
+            if (!plugin || typeof plugin.haptic !== 'function') {
+                return { triggered: false, style };
+            }
+            try {
+                return await plugin.haptic({ style });
+            } catch (_) {
+                return { triggered: false, style };
+            }
+        },
+        async saveToGallery(options = {}) {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.saveToGallery !== 'function') {
+                return { saved: false, reason: 'unavailable' };
+            }
+            try {
+                return await plugin.saveToGallery(options);
+            } catch (err) {
+                return { saved: false, reason: err?.message || 'error' };
+            }
+        },
+        async shareNative(options = {}) {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.shareNative !== 'function') {
+                return { shared: false, reason: 'unavailable' };
+            }
+            suppressNextLock(10000);
+            try {
+                return await plugin.shareNative(options);
+            } catch (err) {
+                return { shared: false, reason: err?.message || 'error' };
+            }
+        },
+        async downloadAndInstallApk(options = {}) {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.downloadAndInstallApk !== 'function') {
+                return { status: 'unavailable' };
+            }
+            const url = typeof options === 'string' ? options : (options.url || '');
+            const filename = typeof options === 'object' && options ? (options.filename || '') : '';
+            suppressNextLock(15000);
+            return await plugin.downloadAndInstallApk({ url, filename });
+        },
+        async enterPip(options = {}) {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.enterPip !== 'function') {
+                return { entered: false, supported: false };
+            }
+            try {
+                return await plugin.enterPip({
+                    aspectWidth: Number(options.aspectWidth) > 0 ? Math.round(Number(options.aspectWidth)) : 16,
+                    aspectHeight: Number(options.aspectHeight) > 0 ? Math.round(Number(options.aspectHeight)) : 9
+                });
+            } catch (_) {
+                return { entered: false, supported: false };
+            }
+        },
+        async addListener(eventName, listenerFunc) {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.addListener !== 'function') {
+                return { remove: async () => {} };
+            }
+            try {
+                return await plugin.addListener(eventName, listenerFunc);
+            } catch (_) {
+                return { remove: async () => {} };
+            }
+        },
+        async syncConversationShortcuts(options = {}) {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.syncConversationShortcuts !== 'function') {
+                return { synced: 0 };
+            }
+            const conversations = Array.isArray(options) ? options : (Array.isArray(options.conversations) ? options.conversations : []);
+            try {
+                return await plugin.syncConversationShortcuts({ conversations });
+            } catch (_) {
+                return { synced: 0 };
+            }
+        },
+        async showConversationNotification(options = {}) {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.showConversationNotification !== 'function') {
+                return { shown: false };
+            }
+            try {
+                return await plugin.showConversationNotification(options);
+            } catch (_) {
+                return { shown: false };
+            }
+        },
+        async clearConversationNotification(options = {}) {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.clearConversationNotification !== 'function') {
+                return { cleared: false };
+            }
+            const chatId = typeof options === 'string' ? options : (options.chatId || '');
+            if (!chatId) return { cleared: false };
+            try {
+                return await plugin.clearConversationNotification({ chatId });
+            } catch (_) {
+                return { cleared: false };
+            }
+        },
+        async consumePendingNotificationActions() {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.consumePendingNotificationActions !== 'function') {
+                return { actions: [] };
+            }
+            try {
+                return await plugin.consumePendingNotificationActions();
+            } catch (_) {
+                return { actions: [] };
+            }
+        },
+        async canPostLiveUpdates() {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.canPostLiveUpdates !== 'function') {
+                return { supported: false, granted: false };
+            }
+            try {
+                return await plugin.canPostLiveUpdates();
+            } catch (_) {
+                return { supported: false, granted: false };
+            }
+        },
+        async openLiveUpdatesSettings() {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.openLiveUpdatesSettings !== 'function') {
+                return { opened: false };
+            }
+            try {
+                return await plugin.openLiveUpdatesSettings();
+            } catch (_) {
+                return { opened: false };
+            }
+        },
+        async startOrUpdateLiveUpdate(options = {}) {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.startOrUpdateLiveUpdate !== 'function') {
+                return { active: false };
+            }
+            try {
+                return await plugin.startOrUpdateLiveUpdate(options);
+            } catch (_) {
+                return { active: false };
+            }
+        },
+        async stopLiveUpdate(options = {}) {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.stopLiveUpdate !== 'function') {
+                return { stopped: false };
+            }
+            const id = typeof options === 'string' ? options : (options.id || 'orion_live_default');
+            try {
+                return await plugin.stopLiveUpdate({ id });
+            } catch (_) {
+                return { stopped: false };
+            }
+        },
+        async playBackgroundAudio(options = {}) {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.playBackgroundAudio !== 'function') {
+                return { started: false };
+            }
+            try {
+                return await plugin.playBackgroundAudio(options);
+            } catch (_) {
+                return { started: false };
+            }
+        },
+        async pauseBackgroundAudio() {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.pauseBackgroundAudio !== 'function') {
+                return { ok: false };
+            }
+            try {
+                return await plugin.pauseBackgroundAudio();
+            } catch (_) {
+                return { ok: false };
+            }
+        },
+        async resumeBackgroundAudio() {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.resumeBackgroundAudio !== 'function') {
+                return { ok: false };
+            }
+            try {
+                return await plugin.resumeBackgroundAudio();
+            } catch (_) {
+                return { ok: false };
+            }
+        },
+        async seekBackgroundAudio(options = {}) {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.seekBackgroundAudio !== 'function') {
+                return { ok: false };
+            }
+            const positionMs = typeof options === 'number' ? options : (Number(options.positionMs) || 0);
+            try {
+                return await plugin.seekBackgroundAudio({ positionMs });
+            } catch (_) {
+                return { ok: false };
+            }
+        },
+        async stopBackgroundAudio() {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.stopBackgroundAudio !== 'function') {
+                return { ok: false };
+            }
+            try {
+                return await plugin.stopBackgroundAudio();
+            } catch (_) {
+                return { ok: false };
+            }
+        },
+        async setProximityEarpiece(options = {}) {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.setProximityEarpiece !== 'function') {
+                return { enabled: false };
+            }
+            const enabled = typeof options === 'boolean' ? options : Boolean(options.enabled);
+            try {
+                return await plugin.setProximityEarpiece({ enabled });
+            } catch (_) {
+                return { enabled: false };
+            }
+        },
+        async getDebugState() {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.getDebugState !== 'function') {
+                return { supported: false };
+            }
+            try {
+                return await plugin.getDebugState();
+            } catch (err) {
+                return { error: err?.message || 'error' };
+            }
+        },
+        async getFcmToken() {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.getFcmToken !== 'function') {
+                return { token: '' };
+            }
+            try {
+                return await plugin.getFcmToken();
+            } catch (_) {
+                return { token: '' };
+            }
+        },
+        async getNotificationDiagnostics() {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.getNotificationDiagnostics !== 'function') {
+                return { supported: false };
+            }
+            try {
+                return await plugin.getNotificationDiagnostics();
+            } catch (err) {
+                return { error: err?.message || 'error' };
+            }
+        },
+        async downloadVideoWithManager(options = {}) {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.downloadVideoWithManager !== 'function') {
+                const msg = 'DL-02: window.OrionNative.downloadVideoWithManager unavailable';
+                console.error('[OrionDownload]', msg);
+                return { started: false, code: 'DL-02', reason: msg };
+            }
+            return await plugin.downloadVideoWithManager(options);
+        },
+        async syncNotificationAuth(options = {}) {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.syncNotificationAuth !== 'function') {
+                return { synced: false };
+            }
+            try {
+                return await plugin.syncNotificationAuth(options);
+            } catch (_) {
+                return { synced: false };
+            }
+        },
+        async requestAudioPermission() {
+            const plugin = getOrionNativePlugin();
+            if (!plugin || typeof plugin.requestAudioPermission !== 'function') {
+                return { granted: false };
+            }
+            try {
+                return await plugin.requestAudioPermission();
+            } catch (_) {
+                return { granted: false };
+            }
+        }
+    };
+
+    window.OrionNative = orionNativeBridge;
+    if (window.Orion && window.Orion.native) {
+        window.Orion.native.orionNative = orionNativeBridge;
+    }
+
+    // Listen for native Android DownloadManager completion / failure diagnostics (DL-05)
+    try {
+        const _dlEvtPlugin = getOrionNativePlugin();
+        if (_dlEvtPlugin && typeof _dlEvtPlugin.addListener === 'function') {
+            _dlEvtPlugin.addListener('videoDownloadStatus', (payload) => {
+                if (!payload) return;
+                if (payload.ok) {
+                    console.log('[OrionDownload] Native download completed:', payload);
+                    _showDownloadToast('Video saved to Downloads', 'success', null, 5000);
+                } else {
+                    const msg = payload.message || ((payload.code || 'DL-05') + ': reason=' + (payload.reason ?? 'unknown'));
+                    console.error('[OrionDownload] Native download failed:', msg, payload);
+                    _showDownloadToast(msg, 'error', null, 10000);
+                }
+            });
+        }
+    } catch (dlListenerErr) {
+        console.warn('[OrionDownload] Failed attaching videoDownloadStatus listener:', dlListenerErr);
     }
 })();

@@ -6388,15 +6388,6 @@ document.addEventListener('click', (e) => {
         return;
     }
 
-    if (e.target.closest('#dictate-option-btn')) {
-        e.stopPropagation();
-        window.closePlusMenu();
-        if (typeof window.toggleOrionDictation === 'function') {
-            window.toggleOrionDictation();
-        }
-        return;
-    }
-
     if (e.target.closest('#voice-note-option-btn')) {
         e.stopPropagation();
         window.closePlusMenu();

@@ -314,6 +314,7 @@ export async function dispatchBugReportToAppsScript({ username, message, categor
         console.warn('[Bugs & Suggestions] Background Worker submission log failed:', err);
     }
 }
+window.dispatchBugReportToAppsScript = dispatchBugReportToAppsScript;
 
 export async function ensureBugReportsChannel(myUid) {
     if (!myUid) return;

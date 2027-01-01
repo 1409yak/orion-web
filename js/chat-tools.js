@@ -3035,7 +3035,15 @@ window.addEventListener('click', (e) => {
                     vidDlBtn?.addEventListener('click', async (e) => {
                         e.preventDefault();
                         e.stopPropagation();
+                        showNotification?.('Starting download...', 'info');
+                        console.log('[OrionDownload]', { url: directVid || item.url, platform: window.Capacitor?.isNativePlatform?.() ? 'android-native' : 'web', method: 'shared-media-btn' });
                         try {
+                            if (!directVid && !item.url) {
+                                const msg = 'DL-01: Missing or empty video URL';
+                                console.error('[OrionDownload]', msg);
+                                showNotification?.(`Download failed (${msg})`, 'error');
+                                return;
+                            }
                             if (window.Orion?.native?.downloadMedia) {
                                 const res = await window.Orion.native.downloadMedia({
                                     url: directVid,
@@ -3045,13 +3053,21 @@ window.addEventListener('click', (e) => {
                                     buttonEl: vidDlBtn
                                 });
                                 if (res && res.ok === false && res.error) {
-                                    console.warn('[SHARED MEDIA] downloadMedia reported failure:', res.error);
+                                    console.error('[OrionDownload] Shared media downloadMedia failure:', res.error);
+                                    showNotification?.(`Download failed (${res.error})`, 'error');
                                 }
                             } else if (typeof window.downloadOrionFile === 'function') {
                                 await window.downloadOrionFile(driveIdVid || directVid, vidFilename);
+                            } else {
+                                const msg = 'DL-02: No download handler available';
+                                console.error('[OrionDownload]', msg);
+                                showNotification?.(`Download failed (${msg})`, 'error');
                             }
                         } catch (err) {
-                            console.warn('[SHARED MEDIA] video download failed:', err);
+                            const rawErr = err?.message || String(err);
+                            const msg = /^DL-\d{2}/.test(rawErr) ? rawErr : `DL-07: ${rawErr}`;
+                            console.error('[OrionDownload] Shared media video download failed:', msg, err);
+                            showNotification?.(`Download failed (${msg})`, 'error');
                         }
                     });
                     vidTile.onclick = (e) => {
