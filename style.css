@@ -37420,6 +37420,344 @@ body.theme-sci-fi .cust-card .appearance-seg-btn.active {
     }
 }
 
+/* =====================================================================
+   NAMEPLATES HUB POLISHED CARD LAYOUT & PINNED LIVE PREVIEW (PC + MOBILE)
+   ===================================================================== */
+#o2-customization-body.is-nameplates-tab {
+    overflow: hidden !important;
+    display: flex;
+    flex-direction: column;
+}
+
+.np-hub-shell {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+}
+
+.np-preview-card {
+    flex: 0 0 auto;
+    max-width: 920px;
+    width: calc(100% - 56px);
+    margin: 20px auto 0;
+}
+
+.np-scroll-region {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.np-hub-inner {
+    padding-top: 20px !important;
+}
+
+.np-preview-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.np-preview-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.np-live-dot-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--o2-accent, var(--accent, #6c7bff)) 20%, transparent);
+    color: var(--o2-accent, var(--accent, #6c7bff));
+    flex-shrink: 0;
+}
+
+.np-live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 8px rgba(52, 211, 153, 0.8);
+}
+
+.np-preview-title {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--o2-text, var(--text-color, #fff));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.np-cat-badge {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--o2-text, #fff) 8%, transparent);
+    color: var(--o2-text-muted, var(--text-muted, rgba(255, 255, 255, 0.72)));
+    flex-shrink: 0;
+}
+
+.np-preview-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.np-reset-btn {
+    border: 1px solid var(--o2-border-strong, rgba(255, 255, 255, 0.16));
+    background: transparent;
+    color: var(--o2-text-secondary, var(--text-color, #fff));
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.np-reset-btn:hover {
+    background: color-mix(in srgb, var(--o2-text, #fff) 10%, transparent);
+}
+
+.np-collapse-btn {
+    display: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid var(--o2-border, rgba(255, 255, 255, 0.12));
+    background: transparent;
+    color: var(--o2-text-secondary, var(--text-color, #fff));
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.np-preview-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+}
+
+.np-preview-slot {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.np-slot-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--o2-text-muted, var(--text-muted, rgba(255, 255, 255, 0.6)));
+}
+
+.np-preview-member-row,
+.np-dock-preview {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    min-height: 52px;
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    background: color-mix(in srgb, var(--o2-text, #fff) 5%, transparent);
+    border: 1px solid var(--o2-border, rgba(255, 255, 255, 0.1));
+}
+
+.np-dock-inner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    position: relative;
+    z-index: 2;
+}
+
+.np-scrim-content {
+    position: relative;
+    z-index: 2;
+}
+
+.has-nameplate .np-scrim-content .member-name {
+    color: #ffffff !important;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+
+.has-nameplate .np-scrim-content .np-status-sub {
+    color: rgba(255, 255, 255, 0.85) !important;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.np-text-col {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.np-name-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.np-status-sub {
+    font-size: 11px;
+    color: var(--o2-text-muted, rgba(255, 255, 255, 0.65));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.np-role-pill {
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(124, 92, 255, 0.35);
+    color: #fff;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+}
+
+.np-role-pill.premium {
+    background: rgba(245, 197, 66, 0.28);
+    color: #ffe28a;
+}
+
+.np-filter-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-bottom: 16px;
+    padding-bottom: 2px;
+}
+
+.np-filter-bar::-webkit-scrollbar {
+    display: none;
+}
+
+.np-visual-grid {
+    display: grid !important;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)) !important;
+    gap: 14px !important;
+}
+
+.np-eyebrow-heading {
+    grid-column: 1 / -1;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase;
+    color: var(--o2-text-muted, var(--text-muted, rgba(255, 255, 255, 0.62))) !important;
+    margin: 24px 0 4px !important;
+}
+
+.np-eyebrow-heading:first-of-type {
+    margin-top: 8px !important;
+}
+
+.np-visual-card {
+    border-radius: 12px;
+    overflow: hidden;
+    padding: 8px;
+    border: 1px solid var(--o2-border, rgba(255, 255, 255, 0.1));
+    background: color-mix(in srgb, var(--o2-text, #fff) 3%, transparent);
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+    cursor: pointer;
+}
+
+.np-visual-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--o2-border-strong, rgba(255, 255, 255, 0.22));
+}
+
+.np-visual-card.active {
+    border-color: var(--o2-accent, var(--accent, #6c7bff));
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--o2-accent, var(--accent, #6c7bff)) 45%, transparent), 0 6px 18px rgba(0, 0, 0, 0.22);
+}
+
+.np-banner-thumb,
+.np-none-thumb {
+    border-radius: 8px;
+    overflow: hidden;
+    min-height: 46px;
+}
+
+.np-none-thumb {
+    display: flex;
+    align-items: center;
+    padding: 6px 10px;
+    background: color-mix(in srgb, var(--o2-text, #fff) 5%, transparent);
+}
+
+.np-card-cat-tag {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--o2-text-muted, rgba(255, 255, 255, 0.6));
+}
+
+.np-card-cat-tag.is-equipped {
+    color: var(--o2-accent, var(--accent, #6c7bff));
+}
+
+/* Pause nameplate CSS animations when tab/app is hidden */
+html.orion-doc-hidden .has-nameplate,
+html.orion-doc-hidden .orion-nameplate-clip,
+html.orion-doc-hidden .has-nameplate::before,
+html.orion-doc-hidden .has-nameplate::after {
+    animation-play-state: paused !important;
+}
+
+@media (max-width: 640px) {
+    .np-preview-card {
+        width: calc(100% - 32px);
+        margin: 12px auto 0;
+        padding: 12px 14px;
+    }
+    .np-collapse-btn {
+        display: inline-flex;
+    }
+    .np-preview-body {
+        grid-template-columns: 1fr;
+        gap: 10px;
+        margin-top: 10px;
+    }
+    .np-hub-inner {
+        padding-top: 14px !important;
+    }
+    .np-visual-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+    }
+    .np-visual-card {
+        padding: 6px;
+    }
+}
+
 /* ===== Premium AI Rephrase Composer UI ===== */
 .orion-rephrase-btn {
     position: relative;

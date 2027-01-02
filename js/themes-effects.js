@@ -2227,12 +2227,24 @@ function renderCustomizationHub(targetBodyEl, subTab = orionState.activeCustomiz
         });
 
         if (orionState.activeCustomizationSubTab === 'nameplates') {
+            targetBodyEl.classList.add('is-nameplates-tab');
             targetBodyEl.innerHTML = `
-                <div id="seasonal-customization-section" class="seasonal-customization-section"></div>
-                <h4 style="margin-top: 0; margin-bottom: 4px;">Profile Nameplate</h4>
-                <small style="opacity: 0.72; display: block; margin-bottom: 12px;">Full-row animated banners for Members list, Profile, and dock.</small>
-                <div id="nameplate-category-tabs" class="nameplate-category-tabs"></div>
-                <div id="nameplate-selection-grid" class="nameplate-grid"></div>
+                <div class="np-hub-shell">
+                    <div id="np-live-preview-card" class="cust-card np-preview-card"></div>
+                    <div id="np-scroll-region" class="np-scroll-region">
+                        <div class="cust-hub-container np-hub-inner">
+                            <div id="seasonal-customization-section" class="cust-card cust-card-seasonal seasonal-customization-section"></div>
+                            <div class="cust-card np-collection-card">
+                                <div class="cust-card-head">
+                                    <h3 class="cust-card-title">Profile Nameplates</h3>
+                                    <p class="cust-card-subtitle">Animated banners displayed in the Members list, Profile, and user dock. Tap any card to equip.</p>
+                                </div>
+                                <div id="nameplate-category-tabs" class="nameplate-category-tabs np-filter-bar"></div>
+                                <div id="nameplate-selection-grid" class="nameplate-grid np-visual-grid"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             `;
             window.Orion?.themeAnimations?.stopPreview?.();
             renderSeasonalCustomizationSection(document.getElementById('seasonal-customization-section'), targetBodyEl);
@@ -2240,6 +2252,7 @@ function renderCustomizationHub(targetBodyEl, subTab = orionState.activeCustomiz
             return;
         }
 
+        targetBodyEl.classList.remove('is-nameplates-tab');
         // Single unified hub: render ALL appearance controls inside Customisation menu
         mountFullAppearanceHub(targetBodyEl);
     }
@@ -2643,6 +2656,107 @@ if (blurToggle) blurToggle.onchange = () => {
     };
 
 let activeNameplateFilter = 'all';
+let npPreviewCollapsed = false;
+try {
+    npPreviewCollapsed = localStorage.getItem('orion_np_preview_collapsed') === '1';
+} catch (_) {}
+
+function getUserRoleLabelForPreview() {
+    const u = window.currentUserData || {};
+    const isAdmin = u.role === 'admin' || u.isAdmin === true || String(u.isAdmin).toLowerCase() === 'true';
+    if (isAdmin) return 'Admin';
+    if (typeof window.hasActivePremium === 'function' && window.hasActivePremium(u)) return 'Premium';
+    return '';
+}
+
+function updateNameplateLivePreviewCard(plateId, context) {
+    const card = document.getElementById('np-live-preview-card');
+    if (!card) return;
+    const { myName, myAvatarHtml, roleLabel, customStatus, currentNameplate, isXmas, onClear } = context;
+    const effectiveId = plateId || currentNameplate || 'none';
+    const plateObj = ORION_NAMEPLATES.find(n => n.id === effectiveId) || null;
+    const title = plateObj ? plateObj.name : 'Default (None)';
+    const catLabels = { seasonal: 'Seasonal', weather: 'Weather', animated: 'Animated', aesthetic: 'Aesthetic' };
+    const catLabel = plateObj ? (catLabels[plateObj.category] || plateObj.category) : 'Standard';
+    const hasPlate = Boolean(plateObj && effectiveId !== 'none');
+    const showHat = effectiveId === 'seasonal-christmas' && isXmas;
+    const plateClasses = hasPlate ? `has-nameplate nameplate-${effectiveId} ${showHat ? 'has-santa-hat' : ''}` : '';
+    const clipHtml = hasPlate ? `<span class="orion-nameplate-clip has-nameplate nameplate-${effectiveId}" aria-hidden="true"></span>` : '';
+    const roleBadgeHtml = roleLabel ? `<span class="np-role-pill ${roleLabel.toLowerCase()}">${escapeHTML(roleLabel)}</span>` : '';
+
+    card.classList.toggle('is-collapsed', npPreviewCollapsed);
+    card.innerHTML = `
+        <div class="np-preview-head">
+            <div class="np-preview-meta">
+                <span class="np-live-dot-badge"><span class="np-live-dot" aria-hidden="true"></span>LIVE</span>
+                <span class="np-preview-title">${escapeHTML(title)}</span>
+                <span class="np-cat-badge">${escapeHTML(catLabel)}</span>
+            </div>
+            <div class="np-preview-actions">
+                ${currentNameplate !== 'none' ? '<button type="button" id="np-reset-default-btn" class="np-reset-btn">Reset to Default</button>' : ''}
+                <button type="button" id="np-collapse-preview-btn" class="np-collapse-btn" aria-label="${npPreviewCollapsed ? 'Expand preview' : 'Collapse preview'}" aria-expanded="${npPreviewCollapsed ? 'false' : 'true'}">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transform: rotate(${npPreviewCollapsed ? '180deg' : '0deg'}); transition: transform 0.16s ease;"><polyline points="18 15 12 9 6 15"></polyline></svg>
+                </button>
+            </div>
+        </div>
+        <div class="np-preview-body" style="display: ${npPreviewCollapsed ? 'none' : 'grid'};">
+            <div class="np-preview-slot">
+                <span class="np-slot-label">Members List Row</span>
+                <div class="member-row ${plateClasses} np-preview-member-row" data-nameplate="${effectiveId}">
+                    ${clipHtml}
+                    <div class="member-item-content np-scrim-content">
+                        <div class="member-avatar-container">
+                            <div class="avatar-wrap">
+                                ${myAvatarHtml}
+                                ${showHat ? window.getSantaHatSvgHtml() : ''}
+                            </div>
+                            <span class="status-dot online"></span>
+                        </div>
+                        <div class="np-text-col">
+                            <div class="np-name-row">
+                                <span class="member-name">${escapeHTML(myName)}</span>
+                                ${roleBadgeHtml}
+                            </div>
+                            <span class="np-status-sub">${escapeHTML(customStatus)}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="np-preview-slot">
+                <span class="np-slot-label">Bottom User Bar</span>
+                <div class="np-dock-preview ${plateClasses}" data-nameplate="${effectiveId}">
+                    ${clipHtml}
+                    <div class="np-dock-inner np-scrim-content">
+                        <div class="avatar-wrap np-dock-avatar">
+                            ${myAvatarHtml}
+                            <span class="status-dot online"></span>
+                        </div>
+                        <div class="np-text-col">
+                            <div class="np-name-row">
+                                <span class="member-name">${escapeHTML(myName)}</span>
+                                ${roleBadgeHtml}
+                            </div>
+                            <span class="np-status-sub">Online</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+
+    const resetBtn = document.getElementById('np-reset-default-btn');
+    if (resetBtn && typeof onClear === 'function') {
+        resetBtn.onclick = onClear;
+    }
+    const collapseBtn = document.getElementById('np-collapse-preview-btn');
+    if (collapseBtn) {
+        collapseBtn.onclick = () => {
+            npPreviewCollapsed = !npPreviewCollapsed;
+            try { localStorage.setItem('orion_np_preview_collapsed', npPreviewCollapsed ? '1' : '0'); } catch (_) {}
+            updateNameplateLivePreviewCard(plateId, context);
+        };
+    }
+}
 
 async function renderNameplateOptions() {
         const grid = document.getElementById('nameplate-selection-grid');
@@ -2652,14 +2766,29 @@ async function renderNameplateOptions() {
         const snap = await get(ref(db, `users/${auth.currentUser.uid}/nameplate`));
         const currentNameplate = resolveNameplateId(snap.val()) || 'none';
 
-        const myName = (window.currentUsername || getDisplayName(window.currentUserData || {}) || 'You').substring(0, 15);
+        const myName = (window.currentUsername || getDisplayName(window.currentUserData || {}) || 'You').substring(0, 18);
         const myPfpRaw = window.currentUserData?.profilePic;
         const myPfp = myPfpRaw ? window.toDisplayableDriveImageUrl(myPfpRaw) : '';
         const myAvatarHtml = myPfp
             ? `<img src="${escapeHTML(myPfp)}" referrerpolicy="no-referrer" onerror="window.handleDriveImgError(this)" class="member-avatar-img">`
             : `<div class="avatar-sm">${window.getOrionSvg('user', 16)}</div>`;
+        const roleLabel = getUserRoleLabelForPreview();
+        const customStatus = String(window.currentUserData?.bio || window.currentUserData?.statusText || 'Active in Orion').trim().slice(0, 36) || 'Active in Orion';
 
         const isXmas = window.isChristmasSeason();
+        const clearNameplate = async () => {
+            await update(ref(db, `users/${auth.currentUser.uid}`), { nameplate: null });
+            renderNameplateOptions();
+            const secEl = document.getElementById('seasonal-customization-section');
+            if (secEl) renderSeasonalCustomizationSection(secEl);
+            if (typeof showNotification === 'function') showNotification('Nameplate cleared', 'info');
+        };
+
+        const previewCtx = {
+            myName, myAvatarHtml, roleLabel, customStatus, currentNameplate, isXmas, onClear: clearNameplate
+        };
+        updateNameplateLivePreviewCard(currentNameplate, previewCtx);
+
         const filterDefs = [
             { id: 'all', label: 'All' },
             ...(isXmas ? [{ id: 'seasonal', label: 'Seasonal' }] : []),
@@ -2684,22 +2813,35 @@ async function renderNameplateOptions() {
                 };
                 tabsEl.appendChild(btn);
             });
-
-            const clearBtn = document.createElement('button');
-            clearBtn.type = 'button';
-            clearBtn.className = `nameplate-filter-pill nameplate-clear-pill ${currentNameplate === 'none' ? 'active' : ''}`;
-            clearBtn.textContent = 'None (Clear)';
-            clearBtn.onclick = async () => {
-                await update(ref(db, `users/${auth.currentUser.uid}`), { nameplate: null });
-                renderNameplateOptions();
-                const secEl = document.getElementById('seasonal-customization-section');
-                if (secEl) renderSeasonalCustomizationSection(secEl);
-                if (typeof showNotification === 'function') showNotification('Nameplate cleared', 'info');
-            };
-            tabsEl.appendChild(clearBtn);
         }
 
         grid.innerHTML = '';
+
+        // Always include a clean Default / None card inside the grid when viewing All
+        if (activeNameplateFilter === 'all') {
+            const noneActive = currentNameplate === 'none';
+            const noneCard = document.createElement('div');
+            noneCard.className = `nameplate-card nameplate-picker-card np-visual-card np-none-card ${noneActive ? 'active' : ''}`;
+            noneCard.innerHTML = `
+                ${noneActive ? `<span class="nameplate-active-check" title="Equipped">${window.getOrionSvg('check', 13)}</span>` : ''}
+                <div class="np-none-thumb">
+                    <div class="member-item-content">
+                        <div class="member-avatar-container"><div class="avatar-wrap">${myAvatarHtml}</div></div>
+                        <span class="member-name" style="opacity: 0.72;">${escapeHTML(myName)}</span>
+                    </div>
+                </div>
+                <div class="nameplate-card-meta">
+                    <span class="nameplate-card-title">Default (None)</span>
+                    <span class="np-card-cat-tag">${noneActive ? 'Equipped' : 'Standard'}</span>
+                </div>
+            `;
+            if (window.matchMedia?.('(hover: hover) and (pointer: fine)')?.matches) {
+                noneCard.addEventListener('pointerenter', () => updateNameplateLivePreviewCard('none', previewCtx));
+                noneCard.addEventListener('pointerleave', () => updateNameplateLivePreviewCard(currentNameplate, previewCtx));
+            }
+            noneCard.onclick = clearNameplate;
+            grid.appendChild(noneCard);
+        }
 
         const catLabels = { seasonal: 'Seasonal', weather: 'Weather', animated: 'Animated', aesthetic: 'Aesthetic' };
         const defaultCatOrder = isXmas ? ['seasonal', 'weather', 'animated', 'aesthetic'] : ['weather', 'animated', 'aesthetic'];
@@ -2714,7 +2856,7 @@ async function renderNameplateOptions() {
 
             if (activeNameplateFilter === 'all') {
                 const header = document.createElement('h5');
-                header.className = 'nameplate-section-heading';
+                header.className = 'nameplate-section-heading np-eyebrow-heading';
                 header.textContent = catLabels[catKey] || catKey;
                 grid.appendChild(header);
             }
@@ -2726,7 +2868,7 @@ async function renderNameplateOptions() {
                 const showHatPreview = plate.id === 'seasonal-christmas';
 
                 const card = document.createElement('div');
-                card.className = `nameplate-card nameplate-picker-card ${isActive ? 'active' : ''} ${isLocked ? 'is-locked' : ''}`;
+                card.className = `nameplate-card nameplate-picker-card np-visual-card ${isActive ? 'active' : ''} ${isLocked ? 'is-locked' : ''}`;
 
                 const checkHtml = isActive
                     ? `<span class="nameplate-active-check" title="Equipped">${window.getOrionSvg('check', 13)}</span>`
@@ -2738,9 +2880,9 @@ async function renderNameplateOptions() {
                 card.innerHTML = `
                     ${lockHtml}
                     ${checkHtml}
-                    <div class="member-row has-nameplate nameplate-${plate.id} ${showHatPreview ? 'has-santa-hat' : ''} nameplate-live-preview" data-nameplate="${plate.id}">
+                    <div class="member-row has-nameplate nameplate-${plate.id} ${showHatPreview ? 'has-santa-hat' : ''} nameplate-live-preview np-banner-thumb" data-nameplate="${plate.id}">
                         <span class="orion-nameplate-clip has-nameplate nameplate-${plate.id}" aria-hidden="true"></span>
-                        <div class="member-item-content">
+                        <div class="member-item-content np-scrim-content">
                             <div class="member-avatar-container">
                                 <div class="avatar-wrap">
                                     ${myAvatarHtml}
@@ -2755,10 +2897,14 @@ async function renderNameplateOptions() {
                     </div>
                     <div class="nameplate-card-meta">
                         <span class="nameplate-card-title">${escapeHTML(plate.name)}</span>
-                        ${showHatPreview ? '<span class="seasonal-item-badge">Includes Santa Hat</span>' : ''}
-                        ${isActive ? '<span class="nameplate-equipped-tag">Equipped</span>' : ''}
+                        <span class="np-card-cat-tag ${isActive ? 'is-equipped' : ''}">${isActive ? 'Equipped' : (isSeasonalFree ? 'Seasonal Free' : escapeHTML(catLabels[plate.category] || plate.category))}</span>
                     </div>
                 `;
+
+                if (window.matchMedia?.('(hover: hover) and (pointer: fine)')?.matches) {
+                    card.addEventListener('pointerenter', () => updateNameplateLivePreviewCard(plate.id, previewCtx));
+                    card.addEventListener('pointerleave', () => updateNameplateLivePreviewCard(currentNameplate, previewCtx));
+                }
 
                 card.onclick = async () => {
                     if (isLocked) {
@@ -2778,6 +2924,11 @@ async function renderNameplateOptions() {
 
         twemoji.parse(grid);
     }
+
+// Pause animated nameplates cleanly when tab/app is hidden for S24 Ultra battery hygiene
+document.addEventListener('visibilitychange', () => {
+    document.documentElement.classList.toggle('orion-doc-hidden', Boolean(document.hidden));
+});
 
 const themeCategories = [
         {

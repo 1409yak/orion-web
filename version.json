@@ -1,9 +1,9 @@
 {
-  "version": "2.0.162",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.162/bundle.zip",
-  "checksum": "e1791279868950af93555d9fd1b400ac0c240c2f8e3ac0b2dacd4d0f38a2a49a",
+  "version": "2.0.163",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.163/bundle.zip",
+  "checksum": "be8fc9fb2e75a92201f48a71feb90e1b4278545edced3482852f9e269e80441a",
   "postToUpdates": false,
-  "notes": "Silent OTA: redesigned Customisation hub with centered 920px container, elevated section cards, generous typography/row rhythm, polished segmented controls, responsive 16:10 wallpaper grid, and S24 Ultra mobile polish.",
+  "notes": "Silent OTA: redesigned Nameplates hub with centered 920px container, pinned Live Preview Card (Members row & Bottom User Bar), Reset to Default button, Default (None) card, visual banner tiles, hover previews, and S24 Ultra two-region mobile scroll layout.",
   "apkVersion": "2.0.149",
   "apkVersionCode": 20024,
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.149/Orion-v2.0.149.apk",
