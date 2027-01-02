@@ -1,9 +1,9 @@
 {
-  "version": "2.0.159",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.159/bundle.zip",
-  "checksum": "7886aff4460da13d4872e4bc30ffef23a19fe85e3e50cbe96327c23ff62ac2ad",
+  "version": "2.0.160",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.160/bundle.zip",
+  "checksum": "a5e0d6afe82bc03486a809035a95bdf2376fefb24f9f750a033b5695d5e290d2",
   "postToUpdates": false,
-  "notes": "Silent OTA: fixed cross-chat draft ghosting after sending or switching chats, plus Catch Me Up AI summaries, Premium AI Rephrase, and one-tap bug reporting.",
+  "notes": "Silent OTA: unified all Appearance & Theme controls into Customisation menu, added dedicated Theme Animations toggle (Subtle/Full), overhauled Rainy Night midnight-slate palette, and launched a unified canvas animation engine for all 24 themes.",
   "apkVersion": "2.0.149",
   "apkVersionCode": 20024,
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.149/Orion-v2.0.149.apk",

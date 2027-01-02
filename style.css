@@ -2812,7 +2812,17 @@ body.theme-forest { background: linear-gradient(135deg, #0b251a 0%, #1b4332 100%
 
 body.theme-ocean { background: linear-gradient(135deg, #001219 0%, #0077b6 100%); --accent: #00d4ff; --glass-accent: #00d4ff; --solid-bg: #001219; --solid-panel: #002538; --mention-active-text: #000; --mention-menu-bg: rgba(0, 18, 25, 0.9); --mention-bg: rgba(0, 212, 255, 0.1); --mention-border: #00d4ff; }
 
-body.theme-rainy-night { background: linear-gradient(135deg, #0f0c29 0%, #24243e 100%); --accent: #b967ff; --glass-accent: #b967ff; --solid-bg: #0f0c29; --solid-panel: #1b1742; --mention-menu-bg: rgba(15, 12, 41, 0.9); --mention-bg: rgba(112, 0, 255, 0.15); --mention-border: #b967ff; }
+body.theme-rainy-night {
+    background: linear-gradient(155deg, #07111d 0%, #0d1f33 52%, #132c45 100%);
+    --accent: #5fa8d3;
+    --glass-accent: #5fa8d3;
+    --solid-bg: #07111d;
+    --solid-panel: #0f2236;
+    --o2-bg-stage: rgba(7, 17, 29, 0.56);
+    --mention-menu-bg: rgba(11, 27, 45, 0.94);
+    --mention-bg: rgba(95, 168, 211, 0.16);
+    --mention-border: #5fa8d3;
+}
 
 body.theme-sunset { background: linear-gradient(135deg, #ff4d00 0%, #ff9e00 30%, #7b2cbf 100%); --accent: #ff4b2b; --glass-accent: #ff4b2b; --solid-bg: #2b0b3d; --solid-panel: #3d1254; --mention-menu-bg: rgba(123, 44, 191, 0.9); --mention-bg: rgba(255, 75, 43, 0.15); --mention-border: #ff4b2b; }
 
@@ -36821,6 +36831,112 @@ html[data-bubble-style="glass"] .theme-prev-msg.outgoing .theme-prev-bubble {
         text-align: center;
         padding: 7px 8px;
         font-size: 11.5px;
+    }
+}
+
+/* ===== Unified 24-Theme Background Animation Canvas ===== */
+#orion-theme-anim-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* Ensure chat pane lets live theme animations shine cleanly behind crisp bubbles */
+body.orion-beta .glass-main:not(.theme-amoled) {
+    background: color-mix(in srgb, var(--o2-bg-stage, transparent) 52%, transparent) !important;
+}
+
+body.orion-beta.theme-amoled .glass-main {
+    background: rgba(0, 0, 0, 0.88) !important;
+}
+
+body.orion-beta.theme-rainy-night .glass-main {
+    background: rgba(7, 17, 29, 0.36) !important;
+}
+
+body.orion-beta .glass-main > *:not(#orion-theme-anim-canvas) {
+    position: relative;
+    z-index: 1;
+}
+
+/* Live Mini-Chat Preview animated canvas wrapper */
+.theme-live-preview-stage {
+    position: relative;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.orion-preview-anim-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.theme-live-preview-stage .theme-live-preview-banner {
+    position: relative;
+    z-index: 2;
+    background: transparent !important;
+}
+
+.theme-anim-control-card {
+    margin-bottom: 12px;
+}
+
+.theme-anim-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.theme-anim-intensity-row {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.settings-appearance-summary-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.settings-appearance-summary-swatch {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    border: 2px solid var(--accent, #6c7bff);
+    flex-shrink: 0;
+}
+
+.settings-appearance-summary-meta {
+    min-width: 0;
+}
+
+html[data-theme-anim="off"] #orion-theme-anim-canvas,
+html[data-theme-anim="off"] .orion-preview-anim-canvas {
+    opacity: 0 !important;
+}
+
+@media (max-width: 768px) {
+    #o2-customization-body .theme-live-preview-wrap {
+        position: sticky;
+        top: 0;
+        z-index: 12;
+        padding-bottom: 6px;
+        background: color-mix(in srgb, var(--o2-bg-elevated, #12141c) 92%, transparent);
+    }
+    #o2-customization-body .appearance-control-row {
+        flex: 0 0 auto !important;
+        min-height: 0 !important;
+        height: auto !important;
+        gap: 8px !important;
     }
 }
 

@@ -2234,39 +2234,14 @@ function renderCustomizationHub(targetBodyEl, subTab = orionState.activeCustomiz
                 <div id="nameplate-category-tabs" class="nameplate-category-tabs"></div>
                 <div id="nameplate-selection-grid" class="nameplate-grid"></div>
             `;
+            window.Orion?.themeAnimations?.stopPreview?.();
             renderSeasonalCustomizationSection(document.getElementById('seasonal-customization-section'), targetBodyEl);
             renderNameplateOptions();
             return;
         }
 
-        targetBodyEl.innerHTML = `
-            <div id="seasonal-customization-section" class="seasonal-customization-section"></div>
-
-            <div class="customization-section">
-                <h4 style="margin-top: 0; margin-bottom: 4px;">Chat Wallpaper</h4>
-                <small style="opacity: 0.72; display: block; margin-bottom: 12px;">Subtle backdrop texture behind your conversation feed.</small>
-                <div id="wallpaper-selection-grid" class="wallpaper-grid"></div>
-            </div>
-
-            <div class="customization-section" style="margin-top: 22px;">
-                <h4 style="margin-top: 0; margin-bottom: 4px;">App Theme</h4>
-                <small style="opacity: 0.72; display: block; margin-bottom: 10px;">Customize your color palette and atmospheric theme.</small>
-                <div id="theme-selection-grid" class="theme-grid"></div>
-            </div>
-
-            <div id="orion-app-icon-section" class="customization-section orion-app-icon-section" style="display: none;">
-                <h4 style="margin-top: 0; margin-bottom: 4px;">App Icon</h4>
-                <small style="opacity: 0.72; display: block; margin-bottom: 10px;">Choose Orion&apos;s home screen icon. Switching briefly refreshes the app.</small>
-                <div id="orion-app-icon-grid" class="orion-app-icon-grid"></div>
-            </div>
-        `;
-
-        renderSeasonalCustomizationSection(document.getElementById('seasonal-customization-section'), targetBodyEl);
-        bindAppearanceCustomizationHandlers();
-        syncUiPrefToggles();
-        renderWallpaperOptions(document.getElementById('wallpaper-selection-grid'));
-        renderThemeOptions();
-        renderAppIconSwitcher(document.getElementById('orion-app-icon-section'), document.getElementById('orion-app-icon-grid'));
+        // Single unified hub: render ALL appearance controls inside Customisation menu
+        mountFullAppearanceHub(targetBodyEl);
     }
 
 async function renderAppIconSwitcher(sectionEl, gridEl) {
@@ -2331,14 +2306,15 @@ async function renderAppIconSwitcher(sectionEl, gridEl) {
         });
     }
 
-window.renderSettingsAppearanceTab = function(mountEl = null) {
-        const target = mountEl || document.getElementById('settings-appearance-mount');
+function mountFullAppearanceHub(target) {
         if (!target) return;
         const activeBubble = getAppearancePref('bubbleStyle');
-        const activeParticles = getAppearancePref('particles');
         const activeDensity = getAppearancePref('density');
         const activeTextSize = getAppearancePref('textSize');
         const activePattern = getAppearancePref('bgPattern');
+        const animApi = window.Orion?.themeAnimations;
+        const animOn = animApi ? animApi.isEnabled() : (getAppearancePref('particles') !== 'off');
+        const animIntensity = animApi ? animApi.getIntensity() : getAppearancePref('particles');
 
         const segGroupHtml = (prefKey, currentVal, options) => `
             <div class="appearance-seg-group" data-appearance-pref="${prefKey}">
@@ -2352,21 +2328,46 @@ window.renderSettingsAppearanceTab = function(mountEl = null) {
 
         target.innerHTML = `
             <div id="settings-theme-live-preview-wrap" class="theme-live-preview-wrap">
-                <div id="settings-theme-live-preview" class="theme-live-preview-banner" aria-label="Live theme preview"></div>
+                <div class="theme-live-preview-stage">
+                    <canvas id="orion-preview-anim-canvas" class="orion-preview-anim-canvas" aria-hidden="true"></canvas>
+                    <div id="settings-theme-live-preview" class="theme-live-preview-banner" aria-label="Live theme preview"></div>
+                </div>
             </div>
 
             <div id="settings-appearance-scroll" class="settings-appearance-scroll">
+                <div class="settings-section-group theme-anim-control-card">
+                    <div class="appearance-control-row theme-anim-toggle-row">
+                        <div class="appearance-control-meta">
+                            <div class="settings-row-title">Theme Animations</div>
+                            <div class="settings-row-desc">Smooth live background effects tailored to all 24 themes. Stops automatically when hidden or OFF.</div>
+                        </div>
+                        <label class="switch" aria-label="Toggle theme animations">
+                            <input type="checkbox" id="toggle-theme-animations" ${animOn ? 'checked' : ''}>
+                            <span class="switch-slider"></span>
+                        </label>
+                    </div>
+                    <div id="theme-anim-intensity-row" class="appearance-control-row theme-anim-intensity-row" style="display: ${animOn ? '' : 'none'};">
+                        <div class="appearance-control-meta">
+                            <div class="settings-row-title" style="font-size: 12.5px;">Animation Intensity</div>
+                        </div>
+                        ${segGroupHtml('particles', animIntensity === 'subtle' ? 'subtle' : 'full', [
+                            { value: 'subtle', label: 'Subtle' },
+                            { value: 'full', label: 'Full' }
+                        ])}
+                    </div>
+                </div>
+
                 <div id="settings-seasonal-section" class="seasonal-customization-section"></div>
 
                 <div class="settings-section-group">
-                    <div class="settings-group-heading">APP THEME</div>
-                    <div class="settings-row-desc" style="margin-bottom: 12px;">Preview live colors, gradients, and ambient effects. Tap any card to apply.</div>
+                    <div class="settings-group-heading">APP THEMES (24)</div>
+                    <div class="settings-row-desc" style="margin-bottom: 12px;">Preview live colors, gradients, and animations. Tap any card to apply.</div>
                     <div id="settings-theme-grid" class="theme-grid theme-visual-grid"></div>
                 </div>
 
                 <div class="settings-section-group appearance-controls-section">
-                    <div class="settings-group-heading">CHAT APPEARANCE &amp; EFFECTS</div>
-                    <div class="settings-row-desc" style="margin-bottom: 12px;">Fine-tune bubbles, ambient particles, spacing, text size, and subtle background patterns across every theme.</div>
+                    <div class="settings-group-heading">CHAT APPEARANCE</div>
+                    <div class="settings-row-desc" style="margin-bottom: 12px;">Fine-tune bubbles, spacing, text size, and background patterns across every theme.</div>
 
                     <div class="appearance-control-row">
                         <div class="appearance-control-meta">
@@ -2378,18 +2379,6 @@ window.renderSettingsAppearanceTab = function(mountEl = null) {
                             { value: 'classic', label: 'Classic' },
                             { value: 'glass', label: 'Glass' },
                             { value: 'sharp', label: 'Sharp' }
-                        ])}
-                    </div>
-
-                    <div class="appearance-control-row">
-                        <div class="appearance-control-meta">
-                            <div class="settings-row-title">Ambient Effects / Particles</div>
-                            <div class="settings-row-desc">Keep full atmosphere, tone it down 50%, or turn floating particles off while keeping theme colors.</div>
-                        </div>
-                        ${segGroupHtml('particles', activeParticles, [
-                            { value: 'full', label: 'Full' },
-                            { value: 'subtle', label: 'Subtle' },
-                            { value: 'off', label: 'Off' }
                         ])}
                     </div>
 
@@ -2443,11 +2432,31 @@ window.renderSettingsAppearanceTab = function(mountEl = null) {
                 </div>
             </div>
         `;
+
         const seasonalEl = document.getElementById('settings-seasonal-section');
         const themeGridEl = document.getElementById('settings-theme-grid');
         const wallpaperGridEl = document.getElementById('settings-wallpaper-grid');
         const appIconSecEl = document.getElementById('settings-app-icon-section');
         const appIconGridEl = document.getElementById('settings-app-icon-grid');
+        const animToggle = document.getElementById('toggle-theme-animations');
+        const animIntensityRow = document.getElementById('theme-anim-intensity-row');
+        const previewCanvas = document.getElementById('orion-preview-anim-canvas');
+
+        const getCurThemeId = () => {
+            const m = document.body.className.match(/\btheme-([a-z0-9-]+)/);
+            return m ? m[1] : 'default';
+        };
+
+        if (animToggle) {
+            animToggle.onchange = () => {
+                const on = animToggle.checked;
+                window.Orion?.themeAnimations?.setEnabled?.(on);
+                setAppearancePref('particles', on ? (window.Orion?.themeAnimations?.getIntensity?.() || 'full') : 'off');
+                if (animIntensityRow) animIntensityRow.style.display = on ? '' : 'none';
+                updateThemeLivePreviewBanner();
+                if (previewCanvas) window.Orion?.themeAnimations?.mountPreview?.(previewCanvas, getCurThemeId());
+            };
+        }
 
         // Bind appearance customization segmented controls
         target.querySelectorAll('.appearance-seg-group').forEach((groupEl) => {
@@ -2460,9 +2469,8 @@ window.renderSettingsAppearanceTab = function(mountEl = null) {
                     groupEl.querySelectorAll('.appearance-seg-btn').forEach((b) => b.classList.toggle('active', b === btn));
                     setAppearancePref(prefKey, nextVal);
                     if (prefKey === 'particles') {
-                        const m = document.body.className.match(/\btheme-(\S+)/);
-                        const curTheme = m ? m[1] : 'default';
-                        applyTheme(curTheme);
+                        window.Orion?.themeAnimations?.setIntensity?.(nextVal);
+                        if (previewCanvas) window.Orion?.themeAnimations?.mountPreview?.(previewCanvas, getCurThemeId());
                     }
                     updateThemeLivePreviewBanner();
                 };
@@ -2470,12 +2478,50 @@ window.renderSettingsAppearanceTab = function(mountEl = null) {
         });
 
         updateThemeLivePreviewBanner();
+        if (previewCanvas) window.Orion?.themeAnimations?.mountPreview?.(previewCanvas, getCurThemeId());
         if (seasonalEl) renderSeasonalCustomizationSection(seasonalEl, target);
         bindAppearanceCustomizationHandlers();
         syncUiPrefToggles();
         if (wallpaperGridEl) renderWallpaperOptions(wallpaperGridEl);
         if (themeGridEl) renderThemeOptions(themeGridEl, seasonalEl);
         if (appIconSecEl && appIconGridEl) renderAppIconSwitcher(appIconSecEl, appIconGridEl);
+    }
+
+window.renderSettingsAppearanceTab = function(mountEl = null) {
+        const target = mountEl || document.getElementById('settings-appearance-mount');
+        if (!target) return;
+        const m = document.body.className.match(/\btheme-([a-z0-9-]+)/);
+        const curTheme = m ? m[1] : 'default';
+        const themeName = findThemeDisplayName(curTheme);
+        const meta = THEME_PREVIEW_META[curTheme] || THEME_PREVIEW_META.default;
+        const animOn = window.Orion?.themeAnimations ? window.Orion.themeAnimations.isEnabled() : (getAppearancePref('particles') !== 'off');
+        const intensity = window.Orion?.themeAnimations ? window.Orion.themeAnimations.getIntensity() : getAppearancePref('particles');
+        const statusText = animOn ? `ON · ${intensity === 'subtle' ? 'Subtle' : 'Full'}` : 'OFF';
+
+        target.innerHTML = `
+            <div class="setting-card settings-surface-card settings-appearance-summary-card">
+                <div class="settings-appearance-summary-head">
+                    <span class="settings-appearance-summary-swatch" style="background: ${meta.bg}; border-color: ${meta.accent};"></span>
+                    <div class="settings-appearance-summary-meta">
+                        <div class="settings-row-title">Appearance &amp; Themes</div>
+                        <div class="settings-row-desc">Active theme: <strong>${escapeHTML(themeName)}</strong> · Animations: <strong>${statusText}</strong></div>
+                    </div>
+                </div>
+                <div class="settings-row-desc" style="margin: 10px 0 14px;">All themes, live animated preview, bubble styles, text size, density, patterns, and Theme Animations now live in one unified Customisation menu.</div>
+                <button type="button" id="open-customisation-from-settings-btn" class="glass-btn-primary">Open Customisation</button>
+            </div>
+        `;
+        const openBtn = document.getElementById('open-customisation-from-settings-btn');
+        if (openBtn) {
+            openBtn.onclick = () => {
+                if (typeof window.closeSettingsModal === 'function') window.closeSettingsModal();
+                else {
+                    const pm = document.getElementById('premium-panel-modal');
+                    if (pm) pm.style.display = 'none';
+                }
+                if (typeof window.openCustomizationHub === 'function') window.openCustomizationHub('appearance');
+            };
+        }
     };
 
 window.openCustomizationHub = function(subTab = 'appearance') {
@@ -2704,27 +2750,27 @@ const THEME_PREVIEW_META = Object.freeze({
     default:        { bg: 'linear-gradient(135deg, #16161c 0%, #201a30 100%)', bgDot: '#16161c', surface: '#252533', accent: '#7000ff', accentText: '#ffffff', text: '#ffffff', fxIcon: 'sparkles', fxLabel: 'Stars' },
     forest:         { bg: 'linear-gradient(135deg, #0b251a 0%, #1b4332 100%)', bgDot: '#0b251a', surface: '#123727', accent: '#4a9170', accentText: '#ffffff', text: '#eefaf4', fxIcon: 'leaf', fxLabel: 'Leaves' },
     ocean:          { bg: 'linear-gradient(135deg, #001219 0%, #0077b6 100%)', bgDot: '#001219', surface: '#002538', accent: '#00d4ff', accentText: '#0b0c10', text: '#e8f9ff', fxIcon: 'waves', fxLabel: 'Bubbles' },
-    'rainy-night':  { bg: 'linear-gradient(135deg, #0f0c29 0%, #24243e 100%)', bgDot: '#0f0c29', surface: '#1b1742', accent: '#b967ff', accentText: '#ffffff', text: '#f4eeff', fxIcon: 'cloudRain', fxLabel: 'Rain' },
-    sunset:         { bg: 'linear-gradient(135deg, #ff4d00 0%, #ff9e00 35%, #7b2cbf 100%)', bgDot: '#ff4d00', surface: '#3d1254', accent: '#ff4b2b', accentText: '#ffffff', text: '#fff5f2', fxIcon: '', fxLabel: '' },
-    mountain:       { bg: 'linear-gradient(135deg, #2c3e50 0%, #4a4e69 100%)', bgDot: '#2c3e50', surface: '#394f66', accent: '#9ea1d4', accentText: '#0b0c10', text: '#f1f4f9', fxIcon: '', fxLabel: '' },
-    aurora:         { bg: 'linear-gradient(270deg, #0f0c29, #302b63, #24243e, #00ff88)', bgDot: '#302b63', surface: '#19143d', accent: '#00ff88', accentText: '#0b0c10', text: '#edfff6', fxIcon: 'sparkles', fxLabel: 'Stars' },
-    desert:         { bg: 'linear-gradient(135deg, #bc6c25 0%, #dda15e 100%)', bgDot: '#bc6c25', surface: '#3d230d', accent: '#dda15e', accentText: '#0b0c10', text: '#fff8ef', fxIcon: 'sun', fxLabel: 'Drift' },
-    tropical:       { bg: 'linear-gradient(135deg, #00b4d8 0%, #90e0ef 100%)', bgDot: '#00b4d8', surface: '#003348', accent: '#00b4d8', accentText: '#0b0c10', text: '#f0fcff', fxIcon: '', fxLabel: '' },
+    'rainy-night':  { bg: 'linear-gradient(155deg, #07111d 0%, #0d1f33 52%, #132c45 100%)', bgDot: '#0d1f33', surface: '#0f2236', accent: '#5fa8d3', accentText: '#07111d', text: '#e6f2fa', fxIcon: 'cloudRain', fxLabel: 'Rain' },
+    sunset:         { bg: 'linear-gradient(135deg, #ff4d00 0%, #ff9e00 35%, #7b2cbf 100%)', bgDot: '#ff4d00', surface: '#3d1254', accent: '#ff4b2b', accentText: '#ffffff', text: '#fff5f2', fxIcon: 'sun', fxLabel: 'Embers' },
+    mountain:       { bg: 'linear-gradient(135deg, #2c3e50 0%, #4a4e69 100%)', bgDot: '#2c3e50', surface: '#394f66', accent: '#9ea1d4', accentText: '#0b0c10', text: '#f1f4f9', fxIcon: 'mountain', fxLabel: 'Mist' },
+    aurora:         { bg: 'linear-gradient(270deg, #0f0c29, #302b63, #24243e, #00ff88)', bgDot: '#302b63', surface: '#19143d', accent: '#00ff88', accentText: '#0b0c10', text: '#edfff6', fxIcon: 'sparkles', fxLabel: 'Aurora' },
+    desert:         { bg: 'linear-gradient(135deg, #bc6c25 0%, #dda15e 100%)', bgDot: '#bc6c25', surface: '#3d230d', accent: '#dda15e', accentText: '#0b0c10', text: '#fff8ef', fxIcon: 'sun', fxLabel: 'Dust' },
+    tropical:       { bg: 'linear-gradient(135deg, #00b4d8 0%, #90e0ef 100%)', bgDot: '#00b4d8', surface: '#003348', accent: '#00b4d8', accentText: '#0b0c10', text: '#f0fcff', fxIcon: 'waves', fxLabel: 'Bokeh' },
     space:          { bg: '#000000', bgDot: '#000000', surface: '#12121a', accent: '#ffffff', accentText: '#0b0c10', text: '#ffffff', fxIcon: 'star', fxLabel: 'Stars' },
     spring:         { bg: 'linear-gradient(135deg, #1d3a1d 0%, #2d5a27 100%)', bgDot: '#1d3a1d', surface: '#274b27', accent: '#ffb7c5', accentText: '#0b0c10', text: '#f6fff6', fxIcon: 'leaf', fxLabel: 'Petals' },
-    summer:         { bg: 'linear-gradient(135deg, #073b4c 0%, #118ab2 100%)', bgDot: '#073b4c', surface: '#0a4d63', accent: '#ffd700', accentText: '#0b0c10', text: '#f4fcff', fxIcon: '', fxLabel: '' },
+    summer:         { bg: 'linear-gradient(135deg, #073b4c 0%, #118ab2 100%)', bgDot: '#073b4c', surface: '#0a4d63', accent: '#ffd700', accentText: '#0b0c10', text: '#f4fcff', fxIcon: 'sun', fxLabel: 'Sun Motes' },
     autumn:         { bg: 'linear-gradient(135deg, #3d1b0b 0%, #5e2c04 100%)', bgDot: '#3d1b0b', surface: '#4a2412', accent: '#ff9e00', accentText: '#0b0c10', text: '#fff4eb', fxIcon: 'leaf', fxLabel: 'Leaves' },
     winter:         { bg: 'linear-gradient(135deg, #102a43 0%, #243b53 100%)', bgDot: '#102a43', surface: '#163654', accent: '#a5f3fc', accentText: '#0b0c10', text: '#f0f9ff', fxIcon: 'snowflake', fxLabel: 'Snow' },
-    cyberpunk:      { bg: 'linear-gradient(135deg, #05000a 0%, #180028 100%)', bgDot: '#0a0012', surface: '#1b022d', accent: '#ff00ff', accentText: '#0b0c10', text: '#fff0ff', fxIcon: 'sparkles', fxLabel: 'Stars' },
-    amoled:         { bg: '#000000', bgDot: '#000000', surface: '#171717', accent: '#888888', accentText: '#ffffff', text: '#f5f5f5', fxIcon: '', fxLabel: '' },
-    vaporwave:      { bg: 'linear-gradient(135deg, #ff71ce 0%, #01cdfe 100%)', bgDot: '#ff71ce', surface: '#2d1042', accent: '#b967ff', accentText: '#ffffff', text: '#ffffff', fxIcon: '', fxLabel: '' },
-    retro:          { bg: 'linear-gradient(180deg, #e5edf8 0%, #ece9d8 100%)', bgDot: '#ece9d8', surface: '#f5f6f7', accent: '#0b77e9', accentText: '#ffffff', text: '#111111', fxIcon: '', fxLabel: '' },
-    frutiger:       { bg: 'linear-gradient(135deg, #3a7bd5 0%, #3a6073 100%)', bgDot: '#3a7bd5', surface: '#22374d', accent: '#3a7bd5', accentText: '#ffffff', text: '#f0f7ff', fxIcon: 'sparkles', fxLabel: 'Gloss' },
-    synthwave:      { bg: 'linear-gradient(180deg, #2b0b3d 0%, #000000 100%)', bgDot: '#2b0b3d', surface: '#200830', accent: '#f92aad', accentText: '#ffffff', text: '#fff0fa', fxIcon: 'sparkles', fxLabel: 'Stars' },
+    cyberpunk:      { bg: 'linear-gradient(135deg, #05000a 0%, #180028 100%)', bgDot: '#0a0012', surface: '#1b022d', accent: '#ff00ff', accentText: '#0b0c10', text: '#fff0ff', fxIcon: 'zap', fxLabel: 'Neon Rain' },
+    amoled:         { bg: '#000000', bgDot: '#000000', surface: '#171717', accent: '#888888', accentText: '#ffffff', text: '#f5f5f5', fxIcon: 'moon', fxLabel: 'Glints' },
+    vaporwave:      { bg: 'linear-gradient(135deg, #ff71ce 0%, #01cdfe 100%)', bgDot: '#ff71ce', surface: '#2d1042', accent: '#b967ff', accentText: '#ffffff', text: '#ffffff', fxIcon: 'palette', fxLabel: 'Grid' },
+    retro:          { bg: 'linear-gradient(180deg, #e5edf8 0%, #ece9d8 100%)', bgDot: '#ece9d8', surface: '#f5f6f7', accent: '#0b77e9', accentText: '#ffffff', text: '#111111', fxIcon: 'cpu', fxLabel: 'Sparkles' },
+    frutiger:       { bg: 'linear-gradient(135deg, #3a7bd5 0%, #3a6073 100%)', bgDot: '#3a7bd5', surface: '#22374d', accent: '#3a7bd5', accentText: '#ffffff', text: '#f0f7ff', fxIcon: 'globe', fxLabel: 'Bubbles' },
+    synthwave:      { bg: 'linear-gradient(180deg, #2b0b3d 0%, #000000 100%)', bgDot: '#2b0b3d', surface: '#200830', accent: '#f92aad', accentText: '#ffffff', text: '#fff0fa', fxIcon: 'sun', fxLabel: 'Outrun' },
     hacker:         { bg: '#000000', bgDot: '#000000', surface: '#071407', accent: '#00ff00', accentText: '#000000', text: '#00ff00', fxIcon: 'terminal', fxLabel: 'Code' },
-    pixel:          { bg: 'linear-gradient(135deg, #181410 0%, #2a2118 100%)', bgDot: '#181410', surface: '#241e18', accent: '#ff9e00', accentText: '#0b0c10', text: '#fff4e0', fxIcon: '', fxLabel: '' },
-    pastel:         { bg: 'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)', bgDot: '#ff9a9e', surface: '#fff2f7', accent: '#a18cd1', accentText: '#ffffff', text: '#3a2d35', fxIcon: '', fxLabel: '' },
-    'sci-fi':       { bg: 'radial-gradient(circle at center, #1b2735 0%, #090a0f 100%)', bgDot: '#090a0f', surface: '#121520', accent: '#00f2ff', accentText: '#0b0c10', text: '#e8feff', fxIcon: 'sparkles', fxLabel: 'Stars' },
+    pixel:          { bg: 'linear-gradient(135deg, #181410 0%, #2a2118 100%)', bgDot: '#181410', surface: '#241e18', accent: '#ff9e00', accentText: '#0b0c10', text: '#fff4e0', fxIcon: 'gamepad', fxLabel: '8-Bit' },
+    pastel:         { bg: 'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)', bgDot: '#ff9a9e', surface: '#fff2f7', accent: '#a18cd1', accentText: '#ffffff', text: '#3a2d35', fxIcon: 'star', fxLabel: 'Hearts' },
+    'sci-fi':       { bg: 'radial-gradient(circle at center, #1b2735 0%, #090a0f 100%)', bgDot: '#090a0f', surface: '#121520', accent: '#00f2ff', accentText: '#0b0c10', text: '#e8feff', fxIcon: 'rocket', fxLabel: 'HUD' },
     'high-contrast':{ bg: '#000000', bgDot: '#000000', surface: '#141414', accent: '#ffff00', accentText: '#000000', text: '#ffffff', fxIcon: '', fxLabel: '' }
 });
 
@@ -3059,6 +3105,16 @@ export function applyTheme(themeId) {
         }
         if (typeof window.Orion?.themes?.syncAmbient === 'function') {
             window.Orion.themes.syncAmbient(particleMode === 'off' ? null : themeId);
+        }
+        if (typeof window.Orion?.themeAnimations?.sync === 'function') {
+            window.Orion.themeAnimations.sync(themeId);
+            const pCanvas = document.getElementById('orion-preview-anim-canvas');
+            if (pCanvas) window.Orion.themeAnimations.mountPreview(pCanvas, themeId);
+            // Unified canvas engine handles all non-holiday themes cleanly
+            const isHolidayCanvasThemeCheck = Boolean(window.Orion?.themes?.HOLIDAY_THEMES?.[themeId]);
+            if (!isHolidayCanvasThemeCheck && themeId !== 'christmas') {
+                return;
+            }
         }
 
         // Map themes to specific animation types
