@@ -5644,6 +5644,10 @@ if (!isNativeAndroidWebView && window.innerWidth <= 768) {
             return true;
         }
         // 1. Close topmost transient popup/menu
+        if (window.Orion?.rephrase?.isOpen?.()) {
+            window.Orion.rephrase.close(false);
+            return true;
+        }
         const shareModalBack = document.getElementById('orion-share-modal');
         if (shareModalBack && shareModalBack.classList.contains('is-open')) {
             window.closeOrionShareModal?.(true);
@@ -6084,6 +6088,7 @@ function fetchMyProfile(uid) {
 
         applyUiPrefs();
         updateInputButtons();
+        window.Orion?.rephrase?.syncPremiumState?.();
         if (typeof window.syncFileUploadAcceptAttribute === 'function') window.syncFileUploadAcceptAttribute();
 
         // Manage Promo Banner Visibility

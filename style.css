@@ -36823,3 +36823,323 @@ html[data-bubble-style="glass"] .theme-prev-msg.outgoing .theme-prev-bubble {
         font-size: 11.5px;
     }
 }
+
+/* ===== Premium AI Rephrase Composer UI ===== */
+.orion-rephrase-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: color-mix(in srgb, var(--o2-accent, var(--accent, #6c7bff)) 88%, var(--text-color, #fff));
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.orion-rephrase-btn:hover {
+    background: color-mix(in srgb, var(--o2-accent, var(--accent, #6c7bff)) 16%, transparent);
+}
+
+.orion-rephrase-btn:active {
+    transform: scale(0.93);
+}
+
+.orion-rephrase-btn.is-active {
+    background: color-mix(in srgb, var(--o2-accent, var(--accent, #6c7bff)) 22%, transparent);
+    color: var(--o2-accent, var(--accent, #6c7bff));
+}
+
+.orion-rephrase-btn.is-locked {
+    color: var(--text-muted, rgba(255, 255, 255, 0.58));
+}
+
+.orion-rephrase-lock-dot {
+    display: none;
+    position: absolute;
+    right: 1px;
+    bottom: 1px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #f5c542, #e09a1e);
+    color: #161616;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    pointer-events: none;
+}
+
+.orion-rephrase-btn.is-locked .orion-rephrase-lock-dot {
+    display: inline-flex;
+}
+
+.orion-rephrase-undo-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    align-self: flex-start;
+    margin: 0 4px 6px 4px;
+    padding: 4px 8px 4px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--o2-bg-elevated, var(--glass-bg, #1c1f2b)) 92%, var(--o2-accent, var(--accent, #6c7bff)) 8%);
+    border: 1px solid color-mix(in srgb, var(--o2-border-strong, rgba(255, 255, 255, 0.16)) 75%, var(--o2-accent, var(--accent, #6c7bff)) 25%);
+    color: var(--text-color, #fff);
+    font-size: 11.5px;
+    line-height: 1;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+}
+
+.orion-rephrase-undo-label {
+    opacity: 0.78;
+}
+
+.orion-rephrase-undo-btn {
+    border: none;
+    background: color-mix(in srgb, var(--o2-accent, var(--accent, #6c7bff)) 20%, transparent);
+    color: var(--o2-accent, var(--accent, #6c7bff));
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.orion-rephrase-undo-btn:hover {
+    background: color-mix(in srgb, var(--o2-accent, var(--accent, #6c7bff)) 30%, transparent);
+}
+
+.orion-rephrase-undo-dismiss {
+    border: none;
+    background: transparent;
+    color: var(--text-muted, rgba(255, 255, 255, 0.6));
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.orion-rephrase-card {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin: 0 0 8px 0;
+    padding: 11px 12px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--o2-bg-elevated, var(--glass-bg, #181b25)) 96%, transparent);
+    border: 1px solid color-mix(in srgb, var(--o2-border-strong, rgba(255, 255, 255, 0.14)) 80%, var(--o2-accent, var(--accent, #6c7bff)) 20%);
+    color: var(--text-color, #fff);
+    box-shadow: 0 8px 26px rgba(0, 0, 0, 0.28);
+    max-width: 100%;
+    box-sizing: border-box;
+    animation: orionRephraseSlideIn 0.16s ease-out;
+}
+
+@keyframes orionRephraseSlideIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.orion-rephrase-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.orion-rephrase-title-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+
+.orion-rephrase-sparkle-ico {
+    color: var(--o2-accent, var(--accent, #6c7bff));
+    flex-shrink: 0;
+}
+
+.orion-rephrase-badge {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(245, 197, 66, 0.22), rgba(224, 154, 30, 0.18));
+    border: 1px solid rgba(245, 197, 66, 0.42);
+    color: #f5c542;
+}
+
+.orion-rephrase-close-btn {
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-muted, rgba(255, 255, 255, 0.65));
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.orion-rephrase-close-btn:hover {
+    background: rgba(255, 255, 255, 0.09);
+    color: var(--text-color, #fff);
+}
+
+.orion-rephrase-tones {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+.orion-rephrase-tones::-webkit-scrollbar {
+    display: none;
+}
+
+.orion-rephrase-tone-pill {
+    flex: 0 0 auto;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--o2-border-strong, rgba(255, 255, 255, 0.14)) 90%, transparent);
+    background: color-mix(in srgb, var(--text-color, #fff) 5%, transparent);
+    color: var(--text-color, #fff);
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.orion-rephrase-tone-pill:hover {
+    background: color-mix(in srgb, var(--o2-accent, var(--accent, #6c7bff)) 14%, transparent);
+}
+
+.orion-rephrase-tone-pill.is-active {
+    background: color-mix(in srgb, var(--o2-accent, var(--accent, #6c7bff)) 24%, transparent);
+    border-color: color-mix(in srgb, var(--o2-accent, var(--accent, #6c7bff)) 72%, transparent);
+    color: var(--text-color, #fff);
+    font-weight: 600;
+}
+
+.orion-rephrase-shimmer {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 4px 0;
+}
+
+.orion-rephrase-shimmer-line {
+    height: 11px;
+    border-radius: 6px;
+    background: linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--text-color, #fff) 7%, transparent) 25%,
+        color-mix(in srgb, var(--text-color, #fff) 16%, transparent) 50%,
+        color-mix(in srgb, var(--text-color, #fff) 7%, transparent) 75%
+    );
+    background-size: 200% 100%;
+    animation: orionRephraseShimmer 1.2s ease-in-out infinite;
+}
+
+.orion-rephrase-shimmer-line.w92 { width: 92%; }
+.orion-rephrase-shimmer-line.w78 { width: 78%; }
+.orion-rephrase-shimmer-line.w54 { width: 54%; }
+
+@keyframes orionRephraseShimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+}
+
+.orion-rephrase-preview {
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: var(--text-color, #fff);
+    background: color-mix(in srgb, var(--text-color, #fff) 4%, transparent);
+    border: 1px solid color-mix(in srgb, var(--o2-border-strong, rgba(255, 255, 255, 0.1)) 75%, transparent);
+    border-radius: 10px;
+    padding: 9px 11px;
+    max-height: 165px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.orion-rephrase-error {
+    font-size: 12px;
+    line-height: 1.38;
+    color: #ff9c9c;
+    background: rgba(235, 87, 87, 0.12);
+    border: 1px solid rgba(235, 87, 87, 0.35);
+    border-radius: 9px;
+    padding: 8px 10px;
+}
+
+.orion-rephrase-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.orion-rephrase-actions-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.orion-rephrase-act-btn {
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 9px;
+    line-height: 1.2;
+}
+
+.orion-rephrase-act-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+@media (max-width: 768px) {
+    .orion-rephrase-btn {
+        width: 28px;
+        height: 28px;
+        min-width: 28px;
+    }
+    .orion-rephrase-card {
+        margin: 0 0 6px 0;
+        padding: 10px 10px;
+        border-radius: 12px;
+    }
+    .orion-rephrase-preview {
+        max-height: 130px;
+        font-size: 13px;
+    }
+    .orion-rephrase-tone-pill {
+        padding: 5px 9px;
+        font-size: 11px;
+    }
+}
