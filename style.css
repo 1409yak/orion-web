@@ -38470,3 +38470,193 @@ body.theme-high-contrast .orion-toast-report-btn.is-reported {
     border-color: #00ff88;
     color: #00ff88;
 }
+
+/* =====================================================================
+   Minimalist Commands Help Menu (/help, /commands)
+   ===================================================================== */
+.commands-help-card {
+    max-width: 400px;
+    width: calc(100vw - 32px);
+    padding: 14px;
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--solid-panel, #14161f) 90%, transparent);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    border: 1px solid var(--border-subtle, var(--glass-border, rgba(255, 255, 255, 0.12)));
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.48), 0 4px 12px rgba(0, 0, 0, 0.24);
+    color: var(--text, #f3f4f6);
+    animation: orionPlusPopIn 140ms ease-out;
+    box-sizing: border-box;
+}
+.commands-help-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 2px 4px 10px;
+    border-bottom: 1px solid var(--border-subtle, rgba(255, 255, 255, 0.08));
+    margin-bottom: 6px;
+}
+.commands-help-title {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+.commands-help-subtitle {
+    margin: 2px 0 0;
+    font-size: 12px;
+    opacity: 0.6;
+}
+.commands-help-close-x {
+    background: transparent;
+    border: none;
+    color: inherit;
+    font-size: 20px;
+    line-height: 1;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    cursor: pointer;
+    opacity: 0.68;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.commands-help-close-x:hover {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.09);
+}
+.commands-help-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    max-height: min(65vh, 460px);
+    overflow-y: auto;
+    padding-right: 2px;
+}
+.commands-help-section-label {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.45;
+    padding: 8px 10px 3px;
+    user-select: none;
+}
+.commands-help-section-label:first-child {
+    padding-top: 2px;
+}
+.commands-help-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    background: transparent;
+    border: none;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 120ms ease;
+    box-sizing: border-box;
+}
+.commands-help-row:hover,
+.commands-help-row:active {
+    background: rgba(255, 255, 255, 0.08);
+}
+.commands-help-ico {
+    width: 16px;
+    height: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.8;
+    flex-shrink: 0;
+}
+.commands-help-meta {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+.commands-help-name-row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+}
+.commands-help-cmd {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: inherit;
+}
+.commands-help-alias {
+    font-size: 11px;
+    opacity: 0.5;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+.commands-help-desc {
+    font-size: 12px;
+    opacity: 0.65;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.commands-help-hint {
+    font-size: 11px;
+    opacity: 0;
+    white-space: nowrap;
+    transition: opacity 120ms ease;
+    flex-shrink: 0;
+}
+.commands-help-row:hover .commands-help-hint,
+.commands-help-row:focus-visible .commands-help-hint {
+    opacity: 0.55;
+}
+
+/* Light themes: Pastel / Cute & Retro */
+body.theme-pastel .commands-help-card,
+body.theme-retro .commands-help-card {
+    background: rgba(255, 250, 253, 0.95);
+    border-color: rgba(110, 74, 150, 0.18);
+    box-shadow: 0 18px 44px rgba(72, 42, 108, 0.18), 0 4px 12px rgba(72, 42, 108, 0.08);
+    color: #2d2238;
+}
+body.theme-pastel .commands-help-header,
+body.theme-retro .commands-help-header {
+    border-bottom-color: rgba(45, 34, 56, 0.1);
+}
+body.theme-pastel .commands-help-row:hover,
+body.theme-pastel .commands-help-row:active,
+body.theme-retro .commands-help-row:hover,
+body.theme-retro .commands-help-row:active {
+    background: rgba(124, 58, 237, 0.09);
+}
+
+/* High Contrast */
+body.theme-high-contrast .commands-help-card {
+    background: #000000;
+    border-color: #ffffff;
+    color: #ffffff;
+}
+body.theme-high-contrast .commands-help-row:hover,
+body.theme-high-contrast .commands-help-row:active {
+    background: rgba(255, 255, 0, 0.2);
+    color: #ffff00;
+}
+
+/* Rainy Night & AMOLED Black */
+body.theme-rainy-night .commands-help-card {
+    background: rgba(11, 24, 38, 0.94);
+    border-color: rgba(125, 185, 224, 0.22);
+}
+body.theme-amoled .commands-help-card {
+    background: rgba(6, 6, 8, 0.97);
+    border-color: rgba(255, 255, 255, 0.14);
+}

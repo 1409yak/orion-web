@@ -1887,7 +1887,7 @@ export async function fetchWorkerWithAuth(url, options = {}) {
     return response;
 }
 
-export const CURRENT_APP_VERSION = '2.0.166';
+export const CURRENT_APP_VERSION = '2.0.167';
 
 export const CURRENT_VERSION = CURRENT_APP_VERSION;
 
@@ -1933,6 +1933,7 @@ const SWIPE_SHEET_MODAL_IDS = new Set([
     'orion-qr-modal',
     'poll-modal',
     'quote-creator-modal',
+    'commands-help-modal',
     'poll-results-modal',
     'edit-group-modal',
     'creation-modal',

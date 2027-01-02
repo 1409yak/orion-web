@@ -12973,6 +12973,18 @@ async function sendMessage(eventOrUnused = null, options = null) {
         return;
     }
 
+    if (!stickerToSend && !hasStaged && txt && /^\/(?:help|commands)$/i.test(txt)) {
+        if (!hasOverrideText && input) {
+            input.value = '';
+            if (typeof autoResizeMessageInput === 'function') autoResizeMessageInput();
+            clearChatDraft(orionState.currentChatId);
+            updateInputButtons();
+            if (typeof syncComposerTypingMode === 'function') syncComposerTypingMode('send');
+        }
+        window.openOrionCommandsHelpModal?.();
+        return;
+    }
+
     if (!stickerToSend && !hasStaged && txt && /^\/poll$/i.test(txt)) {
         if (!hasOverrideText && input) {
             input.value = '';
@@ -13885,6 +13897,7 @@ const SLASH_ICONS = {
     countdown: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14"></path><path d="M5 2h14"></path><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"></path><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"></path></svg>',
     games: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="4"></rect><line x1="6" y1="12" x2="10" y2="12"></line><line x1="8" y1="10" x2="8" y2="14"></line><circle cx="15" cy="11" r="1"></circle><circle cx="18" cy="13" r="1"></circle></svg>',
     tts: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>',
+    help: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>',
     game: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>'
 };
 
@@ -13960,19 +13973,124 @@ window.openOrionQuoteModal = function() {
     });
 })();
 
-window.Orion.SLASH_COMMANDS = [
-    { name: 'poll', usage: '/poll', desc: 'Create a poll', icon: SLASH_ICONS.poll, opensModal: true },
-    { name: 'quote', usage: '/quote', desc: 'Share a styled quote', icon: SLASH_ICONS.quote, opensModal: true },
-    { name: 'countdown', usage: '/countdown', desc: 'Start a countdown', icon: SLASH_ICONS.countdown, opensModal: true },
-    { name: 'games', usage: '/games', desc: 'Launch a mini-game', icon: SLASH_ICONS.games, opensModal: true },
-    { name: 'tts', usage: '/tts <message>', desc: 'Send a message read aloud with Text-to-Speech', icon: SLASH_ICONS.tts },
-    { name: 'flags', usage: '/flags', desc: 'Start a World Flags match in this chat', icon: SLASH_ICONS.game },
-    { name: 'wordrush', usage: '/wordrush', desc: 'Start a Word Rush match in this chat', icon: SLASH_ICONS.game },
-    { name: 'doodle', usage: '/doodle', desc: 'Start a Doodle Dash match in this chat', icon: SLASH_ICONS.game },
-    { name: 'spy', usage: '/spy', desc: 'Start a Spy match in this chat', icon: SLASH_ICONS.game },
-    { name: 'uno', usage: '/uno', desc: 'Start an UNO No Mercy match in this chat', icon: SLASH_ICONS.game },
-    { name: 'monopoly', usage: '/monopoly', desc: 'Start a Monopoly match in this chat', icon: SLASH_ICONS.game }
+const ORION_SLASH_COMMANDS = [
+    { name: 'poll', command: '/poll', aliases: [], usage: '/poll', desc: 'Create a poll', description: 'Create a poll', category: 'Interactive', actionType: 'modal', opensModal: true, icon: SLASH_ICONS.poll },
+    { name: 'quote', command: '/quote', aliases: [], usage: '/quote', desc: 'Share a styled quote', description: 'Share a styled quote', category: 'Interactive', actionType: 'modal', opensModal: true, icon: SLASH_ICONS.quote },
+    { name: 'countdown', command: '/countdown', aliases: [], usage: '/countdown', desc: 'Start a countdown', description: 'Start a countdown', category: 'Interactive', actionType: 'modal', opensModal: true, icon: SLASH_ICONS.countdown },
+    { name: 'games', command: '/games', aliases: [], usage: '/games', desc: 'Launch a mini-game', description: 'Launch a mini-game', category: 'Interactive', actionType: 'modal', opensModal: true, icon: SLASH_ICONS.games },
+    { name: 'help', command: '/help', aliases: ['/commands'], usage: '/help', desc: 'Show all slash commands', description: 'Show all slash commands', category: 'Utilities', actionType: 'modal', opensModal: true, icon: SLASH_ICONS.help },
+    { name: 'tts', command: '/tts', aliases: [], usage: '/tts <message>', desc: 'Send a message read aloud with Text-to-Speech', description: 'Read a message aloud with Text-to-Speech', category: 'Utilities', actionType: 'insert', opensModal: false, icon: SLASH_ICONS.tts },
+    { name: 'flags', command: '/flags', aliases: [], usage: '/flags', desc: 'Start a World Flags match in this chat', description: 'Start a World Flags match', category: 'Games', actionType: 'run', opensModal: false, icon: SLASH_ICONS.game },
+    { name: 'wordrush', command: '/wordrush', aliases: ['/wordle'], usage: '/wordrush', desc: 'Start a Word Rush match in this chat', description: 'Start a Word Rush match', category: 'Games', actionType: 'run', opensModal: false, icon: SLASH_ICONS.game },
+    { name: 'doodle', command: '/doodle', aliases: [], usage: '/doodle', desc: 'Start a Doodle Dash match in this chat', description: 'Start a Doodle Dash match', category: 'Games', actionType: 'run', opensModal: false, icon: SLASH_ICONS.game },
+    { name: 'spy', command: '/spy', aliases: [], usage: '/spy', desc: 'Start a Spy match in this chat', description: 'Start a Spy match', category: 'Games', actionType: 'run', opensModal: false, icon: SLASH_ICONS.game },
+    { name: 'uno', command: '/uno', aliases: [], usage: '/uno', desc: 'Start an UNO No Mercy match in this chat', description: 'Start an UNO No Mercy match', category: 'Games', actionType: 'run', opensModal: false, icon: SLASH_ICONS.game },
+    { name: 'monopoly', command: '/monopoly', aliases: [], usage: '/monopoly', desc: 'Start a Monopoly match in this chat', description: 'Start a Monopoly match', category: 'Games', actionType: 'run', opensModal: false, icon: SLASH_ICONS.game }
 ];
+window.ORION_SLASH_COMMANDS = ORION_SLASH_COMMANDS;
+window.Orion.SLASH_COMMANDS = ORION_SLASH_COMMANDS;
+
+function closeOrionCommandsHelpModal() {
+    const modal = document.getElementById('commands-help-modal');
+    if (!modal) return;
+    if (typeof window.closeAnimatedModal === 'function') window.closeAnimatedModal(modal);
+    else modal.style.display = 'none';
+}
+
+function executeSlashCommandFromMenu(cmd) {
+    if (!cmd) return;
+    closeOrionCommandsHelpModal();
+    if (cmd.actionType === 'modal') {
+        if (cmd.name === 'poll') window.openOrionPollModal?.();
+        else if (cmd.name === 'quote') window.openOrionQuoteModal?.();
+        else if (cmd.name === 'countdown') window.toggleCountdownPickerPopover?.(true);
+        else if (cmd.name === 'games') window.openOrionGamesModal?.();
+        else if (cmd.name === 'help') window.openOrionCommandsHelpModal?.();
+        return;
+    }
+    if (cmd.actionType === 'run') {
+        sendMessage(cmd.command);
+        return;
+    }
+    const input = document.getElementById('message-input');
+    if (input) {
+        input.value = `${cmd.command} `;
+        const end = input.value.length;
+        try { input.setSelectionRange(end, end); } catch (_) {}
+        if (typeof autoResizeMessageInput === 'function') autoResizeMessageInput();
+        if (typeof updateInputButtons === 'function') updateInputButtons();
+        if (orionState.currentChatId) scheduleChatDraftSave(orionState.currentChatId, input.value);
+        try { input.focus({ preventScroll: true }); } catch (_) { input.focus(); }
+    }
+}
+
+window.openOrionCommandsHelpModal = function() {
+    const modal = document.getElementById('commands-help-modal');
+    const listEl = document.getElementById('commands-help-list');
+    if (!modal || !listEl) return;
+
+    const isAdmin = typeof window.isGlobalAdmin === 'function' ? Boolean(window.isGlobalAdmin()) : false;
+    const visible = ORION_SLASH_COMMANDS.filter((c) => !c.adminOnly || isAdmin);
+    const categories = [];
+    visible.forEach((cmd) => {
+        const cat = cmd.category || 'Commands';
+        if (!categories.includes(cat)) categories.push(cat);
+    });
+
+    listEl.innerHTML = '';
+    categories.forEach((cat) => {
+        if (visible.length > 6) {
+            const label = document.createElement('div');
+            label.className = 'commands-help-section-label';
+            label.textContent = cat;
+            listEl.appendChild(label);
+        }
+        visible.filter((c) => (c.category || 'Commands') === cat).forEach((cmd) => {
+            const row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'commands-help-row';
+            row.setAttribute('role', 'listitem');
+            const aliasHtml = Array.isArray(cmd.aliases) && cmd.aliases.length > 0
+                ? `<span class="commands-help-alias">${escapeHTML(cmd.aliases.join(', '))}</span>`
+                : '';
+            const hintLabel = cmd.actionType === 'modal' ? 'Opens menu' : (cmd.actionType === 'run' ? 'Runs now' : 'Insert');
+            row.innerHTML = `
+                <span class="commands-help-ico">${cmd.icon || '/'}</span>
+                <span class="commands-help-meta">
+                    <span class="commands-help-name-row">
+                        <code class="commands-help-cmd">${escapeHTML(cmd.command)}</code>
+                        ${aliasHtml}
+                    </span>
+                    <span class="commands-help-desc">${escapeHTML(cmd.description || cmd.desc)}</span>
+                </span>
+                <span class="commands-help-hint" aria-hidden="true">${hintLabel} ↗</span>
+            `;
+            row.addEventListener('click', (ev) => {
+                ev.preventDefault();
+                executeSlashCommandFromMenu(cmd);
+            });
+            listEl.appendChild(row);
+        });
+    });
+
+    if (typeof window.openAnimatedModal === 'function') window.openAnimatedModal(modal);
+    else modal.style.display = 'flex';
+};
+
+(function bindCommandsHelpModal() {
+    const modal = document.getElementById('commands-help-modal');
+    if (!modal || modal.dataset.bound === '1') return;
+    modal.dataset.bound = '1';
+    document.getElementById('commands-help-close-x')?.addEventListener('click', closeOrionCommandsHelpModal);
+    modal.addEventListener('click', (ev) => {
+        if (ev.target === modal) closeOrionCommandsHelpModal();
+    });
+    document.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape' && modal.style.display !== 'none' && (modal.classList.contains('is-open') || modal.style.display === 'flex')) {
+            closeOrionCommandsHelpModal();
+        }
+    });
+})();
 
 function selectMentionCandidate(candidate) {
     if (!candidate || !candidate.name || !messageInput) return;
@@ -13990,6 +14108,7 @@ function selectMentionCandidate(candidate) {
         else if (candidate.name === 'quote') window.openOrionQuoteModal?.();
         else if (candidate.name === 'countdown') window.toggleCountdownPickerPopover?.(true);
         else if (candidate.name === 'games') window.openOrionGamesModal?.();
+        else if (candidate.name === 'help') window.openOrionCommandsHelpModal?.();
         return;
     }
 
@@ -14035,8 +14154,16 @@ function renderSlashCommandDropdownList(filter = "") {
     if (!dropdown) return;
     const queryStr = String(filter || '').trim().toLowerCase();
     const list = Array.isArray(window.Orion?.SLASH_COMMANDS) ? window.Orion.SLASH_COMMANDS : [];
+    const isAdmin = typeof window.isGlobalAdmin === 'function' ? Boolean(window.isGlobalAdmin()) : false;
     const filtered = list
-        .filter((cmd) => !queryStr || cmd.name.toLowerCase().includes(queryStr) || cmd.desc.toLowerCase().includes(queryStr))
+        .filter((cmd) => !cmd.adminOnly || isAdmin)
+        .filter((cmd) => {
+            if (!queryStr) return true;
+            if (cmd.name.toLowerCase().includes(queryStr)) return true;
+            if ((cmd.desc || '').toLowerCase().includes(queryStr)) return true;
+            if (Array.isArray(cmd.aliases) && cmd.aliases.some((a) => String(a).replace(/^\/+/, '').toLowerCase().includes(queryStr))) return true;
+            return false;
+        })
         .map((cmd) => ({ ...cmd, isSlashCommand: true, isSpecial: true }));
 
     if (filtered.length === 0) {

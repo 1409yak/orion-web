@@ -1,9 +1,9 @@
 {
-  "version": "2.0.166",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.166/bundle.zip",
-  "checksum": "5abc9b8004f78f562d1d4795fd9ed45e08a3ee2f6c6a5610c380296bef56b193",
+  "version": "2.0.167",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.167/bundle.zip",
+  "checksum": "c0332395337db63f55c03d91ea010cf83fc30ec7dbac0f8f0ad4c6a1a173feec",
   "postToUpdates": false,
-  "notes": "Silent OTA: fixed PERMISSION_DENIED on quick chat bug reports for non-admin members by writing to member-owned bugReports/{uid} instead of admin-only messages/channel_bug_reports, and added automatic one-tap Report buttons to error toasts and AI summarize/rephrase failure notes with loop guards and deduplication.",
+  "notes": "Silent OTA: added a minimalist Commands Help Menu opened via /help or /commands (never sent as a message) backed by a unified ORION_SLASH_COMMANDS registry shared with slash autocomplete, with tap-to-run rows and theme overrides.",
   "apkVersion": "2.0.149",
   "apkVersionCode": 20024,
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.149/Orion-v2.0.149.apk",
