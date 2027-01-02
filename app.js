@@ -2191,180 +2191,6 @@ if (typeof window.Orion?.native?.localNotifications?.addActionListener === 'func
         });
     }
 
-    // 18. Native AAC Voice Notes (capacitor-voice-recorder + Web MediaRecorder fallback)
-    const recBar = document.getElementById('orion-voice-rec-bar');
-    const recTimerEl = document.getElementById('orion-voice-rec-timer');
-    const recPauseBtn = document.getElementById('orion-voice-rec-pause-btn');
-    const recCancelBtn = document.getElementById('orion-voice-rec-cancel-btn');
-    const recSendBtn = document.getElementById('orion-voice-rec-send-btn');
-    let _recTimer = null;
-    let _recStartAt = 0;
-    let _recPausedMs = 0;
-    let _recPauseStart = 0;
-    let _recPaused = false;
-    let _webRecorder = null;
-    let _webChunks = [];
-    window._orionVoiceRecActive = false;
-
-    function updateRecTimerUi() {
-        if (!recTimerEl) return;
-        const elapsed = Math.max(0, Date.now() - _recStartAt - _recPausedMs - (_recPaused ? (Date.now() - _recPauseStart) : 0));
-        const sec = Math.floor(elapsed / 1000);
-        recTimerEl.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
-    }
-    function resetRecUi() {
-        window._orionVoiceRecActive = false;
-        _recPaused = false;
-        if (_recTimer) { clearInterval(_recTimer); _recTimer = null; }
-        if (recBar) recBar.style.display = 'none';
-        if (recPauseBtn) recPauseBtn.textContent = 'Pause';
-    }
-    window.cancelOrionVoiceNote = async function() {
-        if (!window._orionVoiceRecActive) return;
-        resetRecUi();
-        n.haptics?.impact?.('LIGHT');
-        if (n.voiceRecorder?.isAvailable?.()) {
-            try { await n.voiceRecorder.stop(); } catch (_) {}
-        }
-        if (_webRecorder) {
-            try { _webRecorder.stream?.getTracks?.().forEach((t) => t.stop()); _webRecorder.stop(); } catch (_) {}
-            _webRecorder = null;
-            _webChunks = [];
-        }
-    };
-    window.startOrionVoiceNote = async function() {
-        if (window._orionVoiceRecActive) return;
-        if (!orionState.currentChatId) {
-            showNotification?.('Open a chat first to record a voice note.', 'info');
-            return;
-        }
-        const vr = n.voiceRecorder;
-        if (vr?.isAvailable?.()) {
-            try {
-                const perm = await vr.requestPermissions();
-                if (!perm?.value) {
-                    console.error('[VOICE NOTE] Native permission denied:', perm);
-                    showNotification?.('Voice note failed (permission): Microphone permission denied.', 'error');
-                    return;
-                }
-                const ok = await vr.start();
-                if (!ok?.value) {
-                    console.error('[VOICE NOTE] Native recorder start failed:', ok);
-                    showNotification?.('Voice note failed (recorder): Could not start native recording.', 'error');
-                    return;
-                }
-            } catch (vrErr) {
-                console.error('[VOICE NOTE] Native recorder error:', vrErr);
-                showNotification?.(`Voice note failed (recorder): ${vrErr?.message || vrErr}`, 'error');
-                return;
-            }
-        } else if (navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined') {
-            try {
-                if (window.Capacitor?.isNativePlatform?.() && window.OrionNative?.requestAudioPermission) {
-                    await window.OrionNative.requestAudioPermission().catch(() => {});
-                }
-                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                _webChunks = [];
-                const preferredMimes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', ''];
-                const chosenMime = preferredMimes.find((m) => !m || MediaRecorder.isTypeSupported?.(m)) || '';
-                _webRecorder = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
-                _webRecorder.ondataavailable = (ev) => { if (ev.data?.size > 0) _webChunks.push(ev.data); };
-                _webRecorder.start(250);
-            } catch (gumErr) {
-                console.error('[VOICE NOTE] getUserMedia/MediaRecorder failed:', gumErr);
-                showNotification?.(`Voice note failed (permission): ${gumErr?.message || 'Microphone access denied'}`, 'error');
-                return;
-            }
-        } else {
-            showNotification?.('Voice recording is not supported here.', 'info');
-            return;
-        }
-        window._orionVoiceRecActive = true;
-        _recStartAt = Date.now();
-        _recPausedMs = 0;
-        _recPaused = false;
-        if (recBar) recBar.style.display = 'flex';
-        updateRecTimerUi();
-        _recTimer = setInterval(updateRecTimerUi, 400);
-        n.haptics?.impact?.('LIGHT');
-    };
-    recPauseBtn?.addEventListener('click', async () => {
-        if (!window._orionVoiceRecActive) return;
-        if (!_recPaused) {
-            _recPaused = true;
-            _recPauseStart = Date.now();
-            recPauseBtn.textContent = 'Resume';
-            if (n.voiceRecorder?.isAvailable?.()) await n.voiceRecorder.pause();
-            else if (_webRecorder?.state === 'recording') _webRecorder.pause();
-        } else {
-            _recPausedMs += Date.now() - _recPauseStart;
-            _recPaused = false;
-            recPauseBtn.textContent = 'Pause';
-            if (n.voiceRecorder?.isAvailable?.()) await n.voiceRecorder.resume();
-            else if (_webRecorder?.state === 'paused') _webRecorder.resume();
-        }
-    });
-    recCancelBtn?.addEventListener('click', () => { window.cancelOrionVoiceNote(); });
-    recSendBtn?.addEventListener('click', async () => {
-        if (!window._orionVoiceRecActive) return;
-        const durationMs = Math.max(0, Date.now() - _recStartAt - _recPausedMs - (_recPaused ? (Date.now() - _recPauseStart) : 0));
-        resetRecUi();
-        n.haptics?.impact?.('LIGHT');
-        if (n.voiceRecorder?.isAvailable?.()) {
-            try {
-                const res = await n.voiceRecorder.stop();
-                let b64 = String(res?.value?.recordDataBase64 || '').trim();
-                const commaIdx = b64.indexOf(',');
-                if (b64.startsWith('data:') && commaIdx > 0) b64 = b64.slice(commaIdx + 1);
-                const mime = res?.value?.mimeType || 'audio/aac';
-                if (!b64) {
-                    console.error('[VOICE NOTE] Recorder returned empty base64:', res);
-                    showNotification?.('Voice note failed (recorder): Recording was empty.', 'error');
-                    return;
-                }
-                const bin = atob(b64);
-                const bytes = new Uint8Array(bin.length);
-                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-                if (bytes.length === 0) {
-                    showNotification?.('Voice note failed (recorder): Recording was 0 bytes.', 'error');
-                    return;
-                }
-                const ext = mime.includes('mp4') ? 'm4a' : (mime.includes('webm') ? 'webm' : 'aac');
-                const file = new File([bytes], `voice_${Date.now()}.${ext}`, { type: mime, lastModified: Date.now() });
-                await window.uploadAndSendOrionVoiceNote?.(file, res?.value?.msDuration || durationMs);
-            } catch (stopErr) {
-                console.error('[VOICE NOTE] Native stop failed:', stopErr);
-                showNotification?.(`Voice note failed (recorder): ${stopErr?.message || stopErr}`, 'error');
-            }
-        } else if (_webRecorder) {
-            const rec = _webRecorder;
-            _webRecorder = null;
-            await new Promise((resolve) => {
-                rec.onstop = async () => {
-                    rec.stream?.getTracks?.().forEach((t) => t.stop());
-                    const chosenType = rec.mimeType || 'audio/webm';
-                    const blob = new Blob(_webChunks, { type: chosenType });
-                    _webChunks = [];
-                    if (blob.size > 0) {
-                        const ext = chosenType.includes('mp4') ? 'm4a' : 'webm';
-                        const file = new File([blob], `voice_${Date.now()}.${ext}`, { type: chosenType, lastModified: Date.now() });
-                        await window.uploadAndSendOrionVoiceNote?.(file, durationMs);
-                    } else {
-                        console.error('[VOICE NOTE] Web MediaRecorder produced 0 bytes');
-                        showNotification?.('Voice note failed (recorder): No audio captured.', 'error');
-                    }
-                    resolve();
-                };
-                try { rec.stop(); } catch (e) { console.error('[VOICE NOTE] stop error:', e); resolve(); }
-            });
-        }
-    });
-    n.deepLinks?.onAppStateChange?.((state) => {
-        if (state && state.isActive === false && window._orionVoiceRecActive) {
-            window.cancelOrionVoiceNote();
-        }
-    });
-
     // 19. Offline ML Kit Message Translation (@capacitor-mlkit/translation)
     const TRANS_LANG_KEY = 'orion_translate_target_lang';
     const LANG_OPTIONS = [
@@ -8413,9 +8239,6 @@ async function openChat(chatId, title) {
     if (window._orionTtsSpeaking && typeof window.stopOrionTts === 'function') {
         window.stopOrionTts();
     }
-    if (window._orionVoiceRecActive && typeof window.cancelOrionVoiceNote === 'function') {
-        window.cancelOrionVoiceNote();
-    }
     // Persist last opened route & restore per-channel draft immediately via local-store.js
     const prevCid = orionState.currentChatId;
     const composerInp = document.getElementById('message-input');
@@ -13150,6 +12973,42 @@ async function sendMessage(eventOrUnused = null, options = null) {
         return;
     }
 
+    if (!stickerToSend && !hasStaged && txt && /^\/poll$/i.test(txt)) {
+        if (!hasOverrideText && input) {
+            input.value = '';
+            if (typeof autoResizeMessageInput === 'function') autoResizeMessageInput();
+            clearChatDraft(orionState.currentChatId);
+            updateInputButtons();
+            if (typeof syncComposerTypingMode === 'function') syncComposerTypingMode('send');
+        }
+        window.openOrionPollModal?.();
+        return;
+    }
+
+    if (!stickerToSend && !hasStaged && txt && /^\/countdown$/i.test(txt)) {
+        if (!hasOverrideText && input) {
+            input.value = '';
+            if (typeof autoResizeMessageInput === 'function') autoResizeMessageInput();
+            clearChatDraft(orionState.currentChatId);
+            updateInputButtons();
+            if (typeof syncComposerTypingMode === 'function') syncComposerTypingMode('send');
+        }
+        window.toggleCountdownPickerPopover?.(true);
+        return;
+    }
+
+    if (!stickerToSend && !hasStaged && txt && /^\/games$/i.test(txt)) {
+        if (!hasOverrideText && input) {
+            input.value = '';
+            if (typeof autoResizeMessageInput === 'function') autoResizeMessageInput();
+            clearChatDraft(orionState.currentChatId);
+            updateInputButtons();
+            if (typeof syncComposerTypingMode === 'function') syncComposerTypingMode('send');
+        }
+        window.openOrionGamesModal?.();
+        return;
+    }
+
     let resolvedQuotePayload = null;
     if (!stickerToSend && !hasStaged && txt) {
         const quoteCheck = parseQuoteCommand(txt);
@@ -13161,10 +13020,18 @@ async function sendMessage(eventOrUnused = null, options = null) {
                     senderUid: myUid,
                     senderName: getCurrentUserDisplayName()
                 });
-            } else if (quoteCheck.invalidEmpty) {
-                if (typeof showNotification === 'function') {
-                    showNotification('Usage: /quote Your quote | Optional Author (or reply to a message with /quote)', 'info');
+            } else if (quoteCheck.emptyBody) {
+                if (!hasOverrideText && input) {
+                    input.value = '';
+                    if (typeof autoResizeMessageInput === 'function') autoResizeMessageInput();
+                    clearChatDraft(orionState.currentChatId);
+                    updateInputButtons();
+                    if (typeof syncComposerTypingMode === 'function') syncComposerTypingMode('send');
                 }
+                window.openOrionQuoteModal?.();
+                return;
+            } else if (quoteCheck.invalidEmpty) {
+                window.openOrionQuoteModal?.();
                 return;
             } else {
                 resolvedQuotePayload = await resolveQuotePayload({
@@ -14011,19 +13878,121 @@ function updateMentionActiveHighlight() {
 }
 
 window.Orion = window.Orion || {};
+
+const SLASH_ICONS = {
+    poll: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>',
+    quote: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"></path><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"></path></svg>',
+    countdown: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14"></path><path d="M5 2h14"></path><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"></path><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"></path></svg>',
+    games: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="4"></rect><line x1="6" y1="12" x2="10" y2="12"></line><line x1="8" y1="10" x2="8" y2="14"></line><circle cx="15" cy="11" r="1"></circle><circle cx="18" cy="13" r="1"></circle></svg>',
+    tts: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>',
+    game: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>'
+};
+
+window.openOrionPollModal = function() {
+    const pollModal = document.getElementById('poll-modal');
+    if (!pollModal) return;
+    const pollQ = document.getElementById('poll-question');
+    if (pollQ) pollQ.value = '';
+    const pollOpts = document.getElementById('poll-options-container');
+    if (pollOpts) {
+        pollOpts.innerHTML = '<label>Options</label><input type="text" class="poll-option-input" placeholder="Option 1"><input type="text" class="poll-option-input" placeholder="Option 2">';
+    }
+    if (typeof window.openAnimatedModal === 'function') window.openAnimatedModal(pollModal);
+    else pollModal.style.display = 'flex';
+    setTimeout(() => { try { pollQ?.focus({ preventScroll: true }); } catch (_) {} }, 60);
+};
+
+window.openOrionGamesModal = function() {
+    if (!orionState.currentChatId || isSystemChannelId(orionState.currentChatId) || isSavedMessagesChatId(orionState.currentChatId)) {
+        showNotification?.('Games are available in DMs and group chats.', 'info');
+        return;
+    }
+    window.syncUnoBetaCardVisibility?.();
+    const gamesModal = document.getElementById('games-library-modal');
+    if (!gamesModal) return;
+    if (typeof window.openAnimatedModal === 'function') window.openAnimatedModal(gamesModal);
+    else gamesModal.style.display = 'flex';
+};
+
+window.openOrionQuoteModal = function() {
+    const modal = document.getElementById('quote-creator-modal');
+    if (!modal) return;
+    const textEl = document.getElementById('quote-creator-text');
+    const authorEl = document.getElementById('quote-creator-author');
+    const ctxEl = document.getElementById('quote-creator-context');
+    if (textEl) textEl.value = orionState.currentReplyMessage?.text || '';
+    if (authorEl) authorEl.value = orionState.currentReplyMessage?.senderName || '';
+    if (ctxEl) ctxEl.value = '';
+    if (typeof window.openAnimatedModal === 'function') window.openAnimatedModal(modal);
+    else modal.style.display = 'flex';
+    setTimeout(() => { try { textEl?.focus({ preventScroll: true }); } catch (_) {} }, 60);
+};
+
+(function bindQuoteCreatorModal() {
+    const modal = document.getElementById('quote-creator-modal');
+    if (!modal || modal.dataset.bound === '1') return;
+    modal.dataset.bound = '1';
+    const close = () => {
+        if (typeof window.closeAnimatedModal === 'function') window.closeAnimatedModal(modal);
+        else modal.style.display = 'none';
+    };
+    document.getElementById('quote-creator-close-x')?.addEventListener('click', close);
+    document.getElementById('quote-creator-cancel-btn')?.addEventListener('click', close);
+    modal.addEventListener('click', (ev) => {
+        if (ev.target === modal) close();
+    });
+    document.getElementById('quote-creator-submit-btn')?.addEventListener('click', async () => {
+        const textEl = document.getElementById('quote-creator-text');
+        const authorEl = document.getElementById('quote-creator-author');
+        const ctxEl = document.getElementById('quote-creator-context');
+        const quoteText = String(textEl?.value || '').trim();
+        const authorRaw = String(authorEl?.value || '').trim();
+        const contextRaw = String(ctxEl?.value || '').trim();
+        if (!quoteText) {
+            showNotification?.('Enter quote text first.', 'info');
+            textEl?.focus?.();
+            return;
+        }
+        const authorPart = [authorRaw, contextRaw ? `(${contextRaw})` : ''].filter(Boolean).join(' ');
+        const cmdText = authorPart ? `/quote ${quoteText} | ${authorPart}` : `/quote ${quoteText}`;
+        close();
+        await sendMessage(cmdText);
+    });
+})();
+
 window.Orion.SLASH_COMMANDS = [
-    { name: 'tts', usage: '/tts <message>', desc: 'Send a message read aloud with Text-to-Speech' },
-    { name: 'quote', usage: '/quote <text> | <author>', desc: 'Format a message as a styled quote card' },
-    { name: 'flags', usage: '/flags', desc: 'Start a World Flags match in this chat' },
-    { name: 'wordrush', usage: '/wordrush', desc: 'Start a Word Rush match in this chat' },
-    { name: 'doodle', usage: '/doodle', desc: 'Start a Doodle Dash match in this chat' },
-    { name: 'spy', usage: '/spy', desc: 'Start a Spy match in this chat' },
-    { name: 'uno', usage: '/uno', desc: 'Start an UNO No Mercy match in this chat' },
-    { name: 'monopoly', usage: '/monopoly', desc: 'Start a Monopoly match in this chat' }
+    { name: 'poll', usage: '/poll', desc: 'Create a poll', icon: SLASH_ICONS.poll, opensModal: true },
+    { name: 'quote', usage: '/quote', desc: 'Share a styled quote', icon: SLASH_ICONS.quote, opensModal: true },
+    { name: 'countdown', usage: '/countdown', desc: 'Start a countdown', icon: SLASH_ICONS.countdown, opensModal: true },
+    { name: 'games', usage: '/games', desc: 'Launch a mini-game', icon: SLASH_ICONS.games, opensModal: true },
+    { name: 'tts', usage: '/tts <message>', desc: 'Send a message read aloud with Text-to-Speech', icon: SLASH_ICONS.tts },
+    { name: 'flags', usage: '/flags', desc: 'Start a World Flags match in this chat', icon: SLASH_ICONS.game },
+    { name: 'wordrush', usage: '/wordrush', desc: 'Start a Word Rush match in this chat', icon: SLASH_ICONS.game },
+    { name: 'doodle', usage: '/doodle', desc: 'Start a Doodle Dash match in this chat', icon: SLASH_ICONS.game },
+    { name: 'spy', usage: '/spy', desc: 'Start a Spy match in this chat', icon: SLASH_ICONS.game },
+    { name: 'uno', usage: '/uno', desc: 'Start an UNO No Mercy match in this chat', icon: SLASH_ICONS.game },
+    { name: 'monopoly', usage: '/monopoly', desc: 'Start a Monopoly match in this chat', icon: SLASH_ICONS.game }
 ];
 
 function selectMentionCandidate(candidate) {
     if (!candidate || !candidate.name || !messageInput) return;
+
+    // Interactive slash commands clear the input and immediately open their modal
+    if (candidate.isSlashCommand && candidate.opensModal) {
+        messageInput.value = '';
+        closeMentionDropdown();
+        if (typeof autoResizeMessageInput === 'function') autoResizeMessageInput();
+        if (typeof updateInputButtons === 'function') updateInputButtons();
+        if (!orionState.currentEditingMessage && orionState.currentChatId) {
+            clearChatDraft(orionState.currentChatId);
+        }
+        if (candidate.name === 'poll') window.openOrionPollModal?.();
+        else if (candidate.name === 'quote') window.openOrionQuoteModal?.();
+        else if (candidate.name === 'countdown') window.toggleCountdownPickerPopover?.(true);
+        else if (candidate.name === 'games') window.openOrionGamesModal?.();
+        return;
+    }
+
     const text = messageInput.value;
     const startIdx = Number(orionState.mentionStartIndex);
     const cursorPos = typeof messageInput.selectionStart === 'number' ? messageInput.selectionStart : text.length;
@@ -14095,7 +14064,7 @@ function renderSlashCommandDropdownList(filter = "") {
         div.setAttribute('aria-selected', isActive ? 'true' : 'false');
         div.dataset.cmd = cmd.name;
         div.innerHTML = `
-            <span class="slash-cmd-badge">/</span>
+            <span class="slash-cmd-icon">${cmd.icon || '/'}</span>
             <div class="slash-cmd-meta">
                 <span class="slash-cmd-usage">${escapeHTML(cmd.usage)}</span>
                 <span class="slash-cmd-desc">${escapeHTML(cmd.desc)}</span>

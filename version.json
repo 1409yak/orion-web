@@ -1,9 +1,9 @@
 {
-  "version": "2.0.164",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.164/bundle.zip",
-  "checksum": "a9c684fc5444fd1f6314dad42dde9a439eed6a8043ad2ee3ab5a4d2007b846f2",
+  "version": "2.0.165",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.165/bundle.zip",
+  "checksum": "b7a64beebef9c3c18aba5fedc3b10ca594211787427e62322736416f53a291d3",
   "postToUpdates": false,
-  "notes": "Silent OTA: wired seasonal New Year YouTube IFrame music adapter (8Bj3ZGjXwco — Снег над Ленинградом, Микаэл Таривердиев) into the seasonal Christmas/New Year theme with automatic cutoff after 2027-01-15T23:59:59Z, built-in Web Audio winter fallback, MediaSession metadata, and volume/auto-pause integration.",
+  "notes": "Silent OTA: overhauled '+' composer menu into a minimalist popover, removed Voice Notes (Voice/Video Calls untouched), moved /poll, /quote, /countdown, and /games to slash-command-only interactive menus with icons and autocomplete (including a new Quote creator modal), renamed Photos & Videos vs Document cleanly, and hid Clipboard paste on PC/desktop.",
   "apkVersion": "2.0.149",
   "apkVersionCode": 20024,
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.149/Orion-v2.0.149.apk",

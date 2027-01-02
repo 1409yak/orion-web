@@ -848,14 +848,9 @@ class OrionThemeAudioEngine {
         document.addEventListener('pause', onMediaStop, true);
         document.addEventListener('ended', onMediaStop, true);
 
-        // Periodic lightweight watch for active voice note recording, calls, or midnight cutoff
+        // Periodic lightweight watch for active calls or midnight cutoff
         setInterval(() => {
             this._enforceCutoffSwitch();
-
-            const recBar = document.getElementById('orion-voice-rec-bar');
-            const isRec = Boolean(recBar && recBar.style.display !== 'none');
-            if (isRec) this.pauseReason('voicerec');
-            else this.resumeReason('voicerec');
 
             const callActive = Boolean(
                 document.querySelector('#call-modal.is-open, #orion-call-overlay.is-open, body.in-voice-call') ||

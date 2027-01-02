@@ -275,62 +275,6 @@ function _guardLightboxFocus(el) {
 
 window.openImageLightbox = openImageLightbox;
 
-window.uploadAndSendOrionVoiceNote = async function(audioFile, durationMs = 0) {
-    const destChatId = orionState.currentChatId;
-    const myUid = auth.currentUser?.uid;
-    if (!audioFile || !destChatId || !myUid) return false;
-    const basePath = getChatMessagesBasePath(destChatId, myUid);
-    if (!basePath) return false;
-    try {
-        showNotification?.('Sending voice note...', 'info');
-        let uploaded;
-        try {
-            uploaded = await uploadMediaToDrive(audioFile, 'chat');
-        } catch (uploadErr) {
-            console.error('[VOICE NOTE] Upload stage failed:', uploadErr);
-            showNotification?.(`Voice note failed (upload): ${uploadErr?.message || uploadErr}`, 'error');
-            return false;
-        }
-        const fileId = uploaded?.id || uploaded?.fileId || '';
-        const audioUrl = uploaded?.url || (fileId ? `${CLOUDFLARE_FCM_WORKER_URL}/download-file/${encodeURIComponent(fileId)}?name=${encodeURIComponent(audioFile.name)}` : '');
-        if (!audioUrl) {
-            const msg = 'Upload returned no URL';
-            console.error('[VOICE NOTE] Upload stage failed:', msg, uploaded);
-            showNotification?.(`Voice note failed (upload): ${msg}`, 'error');
-            return false;
-        }
-        const senderName = (typeof window.getCurrentUserDisplayName === 'function' ? window.getCurrentUserDisplayName() : '') || 'User';
-        const ts = typeof window.getServerTime === 'function' ? window.getServerTime() : Date.now();
-        const msgRef = push(ref(db, basePath));
-        try {
-            await set(msgRef, {
-                sender_id: myUid,
-                sender_name: senderName,
-                type: 'audio',
-                audioUrl,
-                fileId,
-                durationMs: Math.max(0, Math.round(Number(durationMs) || 0)),
-                mimeType: audioFile.type || 'audio/mp4',
-                text: '',
-                createdAt: serverTimestamp(),
-                timestamp: ts
-            });
-        } catch (sendErr) {
-            console.error('[VOICE NOTE] Send stage failed:', sendErr);
-            showNotification?.(`Voice note failed (send): ${sendErr?.message || sendErr}`, 'error');
-            return false;
-        }
-        window.Orion?.stats?.trackMedia?.('audio');
-        window.Orion?.native?.haptics?.impact?.('LIGHT');
-        return true;
-    } catch (err) {
-        console.error('[VOICE NOTE] Failed:', err);
-        const reason = err?.message || String(err || 'Unknown error');
-        showNotification?.(`Voice note failed (send): ${reason}`, 'error');
-        return false;
-    }
-};
-
 window.openVideoLightbox = function(videoUrl, senderName = 'Video') {
     window.blurActiveInputForMedia?.();
     const rawStr = String(videoUrl || '').trim();
@@ -2067,9 +2011,8 @@ const generalFileUploadInput = document.getElementById('general-file-upload-inpu
 const uploadGeneralFileOption = document.getElementById('upload-general-file-option');
 
 window.syncFileUploadAcceptAttribute = function() {
-    const canSendGeneral = Boolean(window.isGlobalAdmin?.() || orionState.isCurrentUserPremium);
     if (fileUploadInput) {
-        fileUploadInput.setAttribute('accept', canSendGeneral ? 'image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip,.rar,.7z,.apk,.mp3,.wav,.ogg,.m4a,.json,.xml,.md,application/pdf,application/zip,audio/*' : 'image/*,video/*');
+        fileUploadInput.setAttribute('accept', 'image/*,video/*');
     }
 };
 

@@ -6405,6 +6405,11 @@ document.addEventListener('click', (e) => {
                 } else {
                     window.Orion?.restoreFromBodyMobileSheet?.(plusMenu);
                 }
+                const clipBtn = document.getElementById('clipboard-paste-option');
+                if (clipBtn) {
+                    const showClip = typeof window.isMobilePlatform === 'function' ? window.isMobilePlatform() : isMobile;
+                    clipBtn.style.display = showClip ? '' : 'none';
+                }
                 plusMenu.classList.remove('hidden');
                 plusMenu.style.display = 'flex';
                 plusMenu.scrollTop = 0;
@@ -6426,15 +6431,6 @@ document.addEventListener('click', (e) => {
         e.stopPropagation();
         window.closePlusMenu();
         triggerCameraCapture();
-        return;
-    }
-
-    if (e.target.closest('#voice-note-option-btn')) {
-        e.stopPropagation();
-        window.closePlusMenu();
-        if (typeof window.startOrionVoiceNote === 'function') {
-            window.startOrionVoiceNote();
-        }
         return;
     }
 
@@ -6474,71 +6470,6 @@ document.addEventListener('click', (e) => {
         return;
     }
     
-    if (e.target.closest('#create-poll-option')) {
-        window.closePlusMenu();
-        const pollModal = document.getElementById('poll-modal');
-        if (pollModal) {
-            const pollQ = document.getElementById('poll-question');
-            if (pollQ) pollQ.value = '';
-            const pollOpts = document.getElementById('poll-options-container');
-            if (pollOpts) {
-                pollOpts.innerHTML = '<label>Options</label><input type="text" class="poll-option-input" placeholder="Option 1"><input type="text" class="poll-option-input" placeholder="Option 2">';
-            }
-            if (typeof window.openAnimatedModal === 'function') window.openAnimatedModal(pollModal);
-            else pollModal.style.display = 'flex';
-        }
-        return;
-    }
-
-    if (e.target.closest('#quote-command-option')) {
-        window.closePlusMenu();
-        const msgInput = document.getElementById('message-input');
-        if (msgInput) {
-            const currentVal = msgInput.value || '';
-            if (!/^\s*\/quote\b/i.test(currentVal)) {
-                const trimmedLeft = currentVal.replace(/^\s+/, '');
-                msgInput.value = trimmedLeft ? `/quote ${trimmedLeft}` : '/quote ';
-            }
-            const endPos = msgInput.value.length;
-            try { msgInput.setSelectionRange(endPos, endPos); } catch (_) {}
-            if (typeof autoResizeMessageInput === 'function') autoResizeMessageInput();
-            if (typeof updateInputButtons === 'function') updateInputButtons();
-            if (typeof syncComposerTypingMode === 'function') syncComposerTypingMode('input');
-            if (typeof window.scheduleChatDraftSave === 'function' && orionState.currentChatId) {
-                window.scheduleChatDraftSave(orionState.currentChatId, msgInput.value);
-            }
-            try {
-                msgInput.focus({ preventScroll: true });
-            } catch (_) {
-                msgInput.focus();
-            }
-        }
-        return;
-    }
-    
-    if (e.target.closest('#open-games-option')) {
-        window.closePlusMenu();
-        if (!orionState.currentChatId || isSystemChannelId(orionState.currentChatId) || isSavedMessagesChatId(orionState.currentChatId)) {
-            showNotification("Games are available in DMs and group chats.", "info");
-            return;
-        }
-        window.syncUnoBetaCardVisibility?.();
-        const gamesModal = document.getElementById('games-library-modal');
-        if (gamesModal) {
-            if (typeof window.openAnimatedModal === 'function') window.openAnimatedModal(gamesModal);
-            else gamesModal.style.display = 'flex';
-        }
-        return;
-    }
-
-    if (e.target.closest('#countdown-option-btn')) {
-        window.closePlusMenu();
-        if (typeof window.toggleCountdownPickerPopover === 'function') {
-            window.toggleCountdownPickerPopover(true);
-        }
-        return;
-    }
-
     if (e.target.closest('#clipboard-paste-option')) {
         window.closePlusMenu();
         window.pasteLastCopiedItem();

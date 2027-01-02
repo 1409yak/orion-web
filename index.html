@@ -8,7 +8,7 @@
     <link rel="icon" type="image/svg+xml" href="assets/brand/orion-logo.svg">
     <link rel="alternate icon" type="image/png" href="orion.png">
     <link rel="apple-touch-icon" href="orion.png">
-    <link rel="stylesheet" href="style.css?v=2.0.164">
+    <link rel="stylesheet" href="style.css?v=2.0.165">
     <script src="https://unpkg.com/html5-qrcode"></script>
     <script src="https://unpkg.com/twemoji@latest/dist/twemoji.min.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js"></script>
@@ -820,20 +820,15 @@
                     <div id="picker-tab-content-stickers" class="picker-tab-content" style="display: none;"></div>
                     <div id="picker-tab-content-gifs" class="picker-tab-content" style="display: none;"></div>
                 </div>
-                <!-- Plus Menu Popup -->
+                <!-- Plus Menu Popup (Minimalist Popover) -->
                 <div id="plus-menu" class="plus-popup hidden" style="display: none;">
-                    <div class="plus-menu-section-label">Insert &amp; Media</div>
-                    <button type="button" id="upload-image-option"><span class="orion-ui-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg></span><span>File / Media</span></button>
-                    <button type="button" id="upload-general-file-option"><span class="orion-ui-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></span><span>Send File</span></button>
+                    <button type="button" id="upload-image-option"><span class="orion-ui-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg></span><span>Photos &amp; Videos</span></button>
+                    <button type="button" id="upload-general-file-option"><span class="orion-ui-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></span><span>Document</span></button>
                     <button type="button" id="camera-option-btn"><span class="orion-ui-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg></span><span>Camera</span></button>
-                    <button type="button" id="voice-note-option-btn"><span class="orion-ui-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3" fill="currentColor"></circle></svg></span><span>Voice Note</span></button>
                     <button type="button" id="location-option-btn"><span class="orion-ui-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></span><span>Location</span></button>
                     <button type="button" id="clipboard-paste-option" onclick="pasteLastCopiedItem()"><span class="orion-ui-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="4" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path></svg></span><span>Clipboard paste</span></button>
-                    <div class="plus-menu-section-label">Special Commands</div>
-                    <button type="button" id="create-poll-option"><span class="orion-ui-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg></span><span>Poll</span></button>
-                    <button type="button" id="quote-command-option"><span class="orion-ui-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"></path><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"></path></svg></span><span>Quote</span></button>
-                    <button type="button" id="countdown-option-btn"><span class="orion-ui-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 22h14"></path><path d="M5 2h14"></path><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"></path><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"></path></svg></span><span>Countdown</span></button>
-                    <button type="button" id="open-games-option"><span class="orion-ui-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="4"></rect><line x1="6" y1="12" x2="10" y2="12"></line><line x1="8" y1="10" x2="8" y2="14"></line><circle cx="15" cy="11" r="1"></circle><circle cx="18" cy="13" r="1"></circle></svg></span><span>Games</span></button>
+                    <div class="plus-menu-divider" aria-hidden="true"></div>
+                    <div class="plus-menu-hint">Type / for polls, games &amp; more</div>
                 </div>
 
                 <!-- Mobile Camera Mode Chooser -->
@@ -915,16 +910,6 @@
                 <div id="orion-tts-pill" class="orion-tts-pill" role="status" aria-live="polite" style="display: none;">
                     <span>🔊 Reading aloud...</span>
                     <button type="button" id="orion-tts-stop-btn" class="orion-tts-stop-btn">Stop</button>
-                </div>
-
-                <div id="orion-voice-rec-bar" class="orion-voice-rec-bar" role="region" aria-label="Recording voice note" style="display: none;">
-                    <span class="orion-voice-rec-dot" aria-hidden="true"></span>
-                    <span id="orion-voice-rec-timer" class="orion-voice-rec-timer">0:00</span>
-                    <div class="orion-voice-rec-actions">
-                        <button type="button" id="orion-voice-rec-pause-btn" class="glass-btn-secondary" style="padding: 5px 10px; font-size: 12px;">Pause</button>
-                        <button type="button" id="orion-voice-rec-cancel-btn" class="glass-btn-secondary" style="padding: 5px 10px; font-size: 12px;">Cancel</button>
-                        <button type="button" id="orion-voice-rec-send-btn" class="glass-btn-primary" style="padding: 5px 12px; font-size: 12px;">Send</button>
-                    </div>
                 </div>
 
                 <div id="dm-blocked-bar" class="dm-blocked-bar" style="display: none;" role="region" aria-label="Blocked user notice">
@@ -2068,8 +2053,8 @@
                                     <div class="settings-about-meta">
                                         <div class="settings-about-title-row">
                                             <h3 class="settings-about-title">Orion Chat</h3>
-                                            <span id="app-current-version" class="app-version-badge">v2.0.164</span>
-                                            <span id="account-tab-app-version" hidden>v2.0.164</span>
+                                            <span id="app-current-version" class="app-version-badge">v2.0.165</span>
+                                            <span id="account-tab-app-version" hidden>v2.0.165</span>
                                         </div>
                                         <p class="settings-row-desc">Keep Orion Chat up to date with the latest performance enhancements, security fixes, and features over the air.</p>
                                     </div>
@@ -2238,6 +2223,32 @@
             <div class="modal-actions-vertical">
                 <button id="confirm-poll-btn" class="glass-btn-primary">Create Poll</button>
                 <button id="close-poll-modal" class="glass-btn-secondary">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quote Creator Modal (/quote) -->
+    <div id="quote-creator-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="quote-creator-heading">
+        <div class="glass-card modal-content quote-creator-card">
+            <div class="quote-creator-header">
+                <h3 id="quote-creator-heading">Share a Quote</h3>
+                <button type="button" id="quote-creator-close-x" class="quote-creator-close-x" aria-label="Close quote creator">&times;</button>
+            </div>
+            <div class="field-group">
+                <label for="quote-creator-text">Quote</label>
+                <textarea id="quote-creator-text" rows="3" maxlength="500" placeholder="Enter the quote text..."></textarea>
+            </div>
+            <div class="field-group">
+                <label for="quote-creator-author">Author / Attributed to</label>
+                <input type="text" id="quote-creator-author" maxlength="80" placeholder="Name or @handle (optional)" autocomplete="off">
+            </div>
+            <div class="field-group">
+                <label for="quote-creator-context">Context / Source (optional)</label>
+                <input type="text" id="quote-creator-context" maxlength="80" placeholder="e.g. Movie, book, or chat moment" autocomplete="off">
+            </div>
+            <div class="modal-actions-vertical">
+                <button type="button" id="quote-creator-submit-btn" class="glass-btn-primary">Send Quote</button>
+                <button type="button" id="quote-creator-cancel-btn" class="glass-btn-secondary">Cancel</button>
             </div>
         </div>
     </div>
@@ -2807,7 +2818,7 @@
 
     <script src="js/native-bridge.js"></script>
     <script src="js/local-store.js"></script>
-    <script type="module" src="js/config.js?v=2.0.164"></script>
+    <script type="module" src="js/config.js?v=2.0.165"></script>
     <script type="module" src="js/stats-tracker.js"></script>
     <script type="module" src="js/qr.js"></script>
     <script type="module" src="js/themes-effects.js"></script>
@@ -2852,11 +2863,11 @@
         </div>
     </div>
 
-    <script type="module" src="js/theme-animations.js?v=2.0.164"></script>
-    <script type="module" src="js/theme-audio.js?v=2.0.164"></script>
+    <script type="module" src="js/theme-animations.js?v=2.0.165"></script>
+    <script type="module" src="js/theme-audio.js?v=2.0.165"></script>
     <script type="module" src="js/chat-summarize.js"></script>
-    <script type="module" src="js/chat-rephrase.js?v=2.0.164"></script>
-    <script type="module" src="js/bug-detect.js?v=2.0.164"></script>
-    <script type="module" src="app.js?v=2.0.164"></script>
+    <script type="module" src="js/chat-rephrase.js?v=2.0.165"></script>
+    <script type="module" src="js/bug-detect.js?v=2.0.165"></script>
+    <script type="module" src="app.js?v=2.0.165"></script>
 </body>
 </html>
