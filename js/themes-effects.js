@@ -2332,138 +2332,156 @@ function mountFullAppearanceHub(target) {
         `;
 
         target.innerHTML = `
-            <div id="settings-theme-live-preview-wrap" class="theme-live-preview-wrap">
-                <div class="theme-live-preview-stage">
-                    <canvas id="orion-preview-anim-canvas" class="orion-preview-anim-canvas" aria-hidden="true"></canvas>
-                    <div id="settings-theme-live-preview" class="theme-live-preview-banner" aria-label="Live theme preview"></div>
-                </div>
-            </div>
-
-            <div id="settings-appearance-scroll" class="settings-appearance-scroll">
-                <div class="settings-section-group theme-anim-control-card">
-                    <div class="appearance-control-row theme-anim-toggle-row">
-                        <div class="appearance-control-meta">
-                            <div class="settings-row-title">Theme Animations</div>
-                            <div class="settings-row-desc">Smooth live background effects tailored to all 24 themes. Stops automatically when hidden or OFF.</div>
+            <div class="cust-hub-container">
+                <div class="cust-card cust-card-preview">
+                    <div id="settings-theme-live-preview-wrap" class="theme-live-preview-wrap">
+                        <div class="theme-live-preview-stage">
+                            <canvas id="orion-preview-anim-canvas" class="orion-preview-anim-canvas" aria-hidden="true"></canvas>
+                            <div id="settings-theme-live-preview" class="theme-live-preview-banner" aria-label="Live theme preview"></div>
                         </div>
-                        <label class="switch" aria-label="Toggle theme animations">
-                            <input type="checkbox" id="toggle-theme-animations" ${animOn ? 'checked' : ''}>
-                            <span class="switch-slider"></span>
-                        </label>
-                    </div>
-                    <div id="theme-anim-intensity-row" class="appearance-control-row theme-anim-intensity-row" style="display: ${animOn ? '' : 'none'};">
-                        <div class="appearance-control-meta">
-                            <div class="settings-row-title" style="font-size: 12.5px;">Animation Intensity</div>
-                        </div>
-                        ${segGroupHtml('particles', animIntensity === 'subtle' ? 'subtle' : 'full', [
-                            { value: 'subtle', label: 'Subtle' },
-                            { value: 'full', label: 'Full' }
-                        ])}
                     </div>
                 </div>
 
-                <div class="settings-section-group theme-music-control-card">
-                    <div class="appearance-control-row theme-anim-toggle-row">
-                        <div class="appearance-control-meta">
-                            <div class="settings-row-title">Theme Music</div>
-                            <div id="theme-music-now-playing" class="settings-row-desc">${musicOn ? `Now playing: ${escapeHTML(curTrack)}` : 'Relaxing ambient audio matched to your active theme.'}</div>
+                <div id="settings-appearance-scroll" class="settings-appearance-scroll cust-sections-stack">
+                    <div class="cust-card cust-card-atmosphere">
+                        <div class="cust-card-head">
+                            <h3 class="cust-card-title">Atmosphere &amp; Audio</h3>
+                            <p class="cust-card-subtitle">Control live 24-theme background animations and ambient soundscapes.</p>
                         </div>
-                        <label class="switch" aria-label="Toggle theme music">
-                            <input type="checkbox" id="toggle-theme-music" ${musicOn ? 'checked' : ''}>
-                            <span class="switch-slider"></span>
-                        </label>
-                    </div>
-                    <div id="theme-music-extra-controls" style="display: ${musicOn ? '' : 'none'};">
-                        <div class="theme-music-volume-row">
-                            <span class="settings-row-desc" style="font-size: 12px; min-width: 50px;">Volume</span>
-                            <input type="range" id="theme-music-volume-slider" class="theme-music-slider" min="0" max="100" value="${musicVol}" aria-label="Theme music volume">
-                            <span id="theme-music-volume-label" class="theme-music-vol-label">${musicVol}%</span>
-                        </div>
-                        <div class="theme-music-bg-row">
-                            <div class="appearance-control-meta">
-                                <div class="settings-row-title" style="font-size: 12.5px;">Play in Background</div>
-                                <div class="settings-row-desc">Keep playing when switching tabs or minimizing Orion.</div>
+
+                        <div class="cust-row cust-row-first">
+                            <div class="cust-row-meta">
+                                <div class="cust-row-title">Theme Animations</div>
+                                <div class="cust-row-desc">Smooth live background effects tailored to all 24 themes. Stops automatically when hidden or OFF.</div>
                             </div>
-                            <label class="switch" aria-label="Play theme music in background">
-                                <input type="checkbox" id="toggle-theme-music-bg" ${musicBg ? 'checked' : ''}>
+                            <label class="switch" aria-label="Toggle theme animations">
+                                <input type="checkbox" id="toggle-theme-animations" ${animOn ? 'checked' : ''}>
                                 <span class="switch-slider"></span>
                             </label>
                         </div>
-                    </div>
-                </div>
 
-                <div id="settings-seasonal-section" class="seasonal-customization-section"></div>
-
-                <div class="settings-section-group">
-                    <div class="settings-group-heading">APP THEMES (24)</div>
-                    <div class="settings-row-desc" style="margin-bottom: 12px;">Preview live colors, gradients, and animations. Tap any card to apply.</div>
-                    <div id="settings-theme-grid" class="theme-grid theme-visual-grid"></div>
-                </div>
-
-                <div class="settings-section-group appearance-controls-section">
-                    <div class="settings-group-heading">CHAT APPEARANCE</div>
-                    <div class="settings-row-desc" style="margin-bottom: 12px;">Fine-tune bubbles, spacing, text size, and background patterns across every theme.</div>
-
-                    <div class="appearance-control-row">
-                        <div class="appearance-control-meta">
-                            <div class="settings-row-title">Message Bubble Style</div>
-                            <div class="settings-row-desc">Choose how chat bubbles and message corners are shaped.</div>
+                        <div id="theme-anim-intensity-row" class="cust-row cust-row-nested ${animOn ? '' : 'is-disabled'}">
+                            <div class="cust-row-meta">
+                                <div class="cust-row-title">Animation Intensity</div>
+                                <div class="cust-row-desc">Dial particle density down for extra battery efficiency or keep the full effect.</div>
+                            </div>
+                            ${segGroupHtml('particles', animIntensity === 'subtle' ? 'subtle' : 'full', [
+                                { value: 'subtle', label: 'Subtle' },
+                                { value: 'full', label: 'Full' }
+                            ])}
                         </div>
-                        ${segGroupHtml('bubbleStyle', activeBubble, [
-                            { value: 'rounded', label: 'Rounded' },
-                            { value: 'classic', label: 'Classic' },
-                            { value: 'glass', label: 'Glass' },
-                            { value: 'sharp', label: 'Sharp' }
-                        ])}
-                    </div>
 
-                    <div class="appearance-control-row">
-                        <div class="appearance-control-meta">
-                            <div class="settings-row-title">Chat Density</div>
-                            <div class="settings-row-desc">Adjust vertical spacing between messages in conversations.</div>
+                        <div class="cust-row">
+                            <div class="cust-row-meta">
+                                <div class="cust-row-title">Theme Music</div>
+                                <div id="theme-music-now-playing" class="cust-row-desc">${musicOn ? `Now playing: ${escapeHTML(curTrack)}` : 'Relaxing ambient audio matched to your active theme.'}</div>
+                            </div>
+                            <label class="switch" aria-label="Toggle theme music">
+                                <input type="checkbox" id="toggle-theme-music" ${musicOn ? 'checked' : ''}>
+                                <span class="switch-slider"></span>
+                            </label>
                         </div>
-                        ${segGroupHtml('density', activeDensity, [
-                            { value: 'cozy', label: 'Cozy' },
-                            { value: 'compact', label: 'Compact' }
-                        ])}
-                    </div>
 
-                    <div class="appearance-control-row">
-                        <div class="appearance-control-meta">
-                            <div class="settings-row-title">Message Text Size</div>
-                            <div class="settings-row-desc">Pick the most comfortable reading size for messages.</div>
+                        <div id="theme-music-extra-controls" class="cust-nested-group ${musicOn ? '' : 'is-collapsed'}" style="display: ${musicOn ? '' : 'none'};">
+                            <div class="cust-row cust-row-nested theme-music-volume-row">
+                                <span class="cust-row-desc" style="font-size: 13px; min-width: 56px; margin: 0;">Volume</span>
+                                <input type="range" id="theme-music-volume-slider" class="theme-music-slider" min="0" max="100" value="${musicVol}" aria-label="Theme music volume">
+                                <span id="theme-music-volume-label" class="theme-music-vol-label">${musicVol}%</span>
+                            </div>
+                            <div class="cust-row cust-row-nested cust-row-last">
+                                <div class="cust-row-meta">
+                                    <div class="cust-row-title">Play in Background</div>
+                                    <div class="cust-row-desc">Keep playing when switching tabs or minimizing Orion.</div>
+                                </div>
+                                <label class="switch" aria-label="Play theme music in background">
+                                    <input type="checkbox" id="toggle-theme-music-bg" ${musicBg ? 'checked' : ''}>
+                                    <span class="switch-slider"></span>
+                                </label>
+                            </div>
                         </div>
-                        ${segGroupHtml('textSize', activeTextSize, [
-                            { value: 'small', label: 'Small' },
-                            { value: 'default', label: 'Default' },
-                            { value: 'large', label: 'Large' }
-                        ])}
                     </div>
 
-                    <div class="appearance-control-row">
-                        <div class="appearance-control-meta">
-                            <div class="settings-row-title">Chat Background Pattern</div>
-                            <div class="settings-row-desc">Lightweight CSS texture behind your messages with zero lag.</div>
+                    <div id="settings-seasonal-section" class="cust-card cust-card-seasonal seasonal-customization-section"></div>
+
+                    <div class="cust-card cust-card-themes">
+                        <div class="cust-card-head">
+                            <h3 class="cust-card-title">App Themes</h3>
+                            <p class="cust-card-subtitle">Preview live colors, gradients, and animations across all 24 themes. Tap any card to apply.</p>
                         </div>
-                        ${segGroupHtml('bgPattern', activePattern, [
-                            { value: 'none', label: 'None' },
-                            { value: 'dots', label: 'Soft Dots' },
-                            { value: 'grid', label: 'Subtle Grid' },
-                            { value: 'starfield', label: 'Starfield' }
-                        ])}
+                        <div id="settings-theme-grid" class="theme-grid theme-visual-grid"></div>
                     </div>
-                </div>
 
-                <div class="settings-section-group">
-                    <div class="settings-group-heading">CHAT WALLPAPER</div>
-                    <div class="settings-row-desc" style="margin-bottom: 12px;">Subtle backdrop texture behind your conversation feed.</div>
-                    <div id="settings-wallpaper-grid" class="wallpaper-grid"></div>
-                </div>
+                    <div class="cust-card cust-card-appearance">
+                        <div class="cust-card-head">
+                            <h3 class="cust-card-title">Chat Appearance</h3>
+                            <p class="cust-card-subtitle">Fine-tune bubble shapes, spacing, text size, and subtle background patterns.</p>
+                        </div>
 
-                <div id="settings-app-icon-section" class="settings-section-group orion-app-icon-section" style="display: none;">
-                    <div class="settings-group-heading">CUSTOM APP ICON</div>
-                    <div class="settings-row-desc" style="margin-bottom: 12px;">Choose Orion&apos;s home screen icon. Switching briefly refreshes the app.</div>
-                    <div id="settings-app-icon-grid" class="orion-app-icon-grid"></div>
+                        <div class="cust-row cust-row-first">
+                            <div class="cust-row-meta">
+                                <div class="cust-row-title">Message Bubble Style</div>
+                                <div class="cust-row-desc">Choose how chat bubbles and message corners are shaped.</div>
+                            </div>
+                            ${segGroupHtml('bubbleStyle', activeBubble, [
+                                { value: 'rounded', label: 'Rounded' },
+                                { value: 'classic', label: 'Classic' },
+                                { value: 'glass', label: 'Glass' },
+                                { value: 'sharp', label: 'Sharp' }
+                            ])}
+                        </div>
+
+                        <div class="cust-row">
+                            <div class="cust-row-meta">
+                                <div class="cust-row-title">Chat Density</div>
+                                <div class="cust-row-desc">Adjust vertical spacing between messages in conversations.</div>
+                            </div>
+                            ${segGroupHtml('density', activeDensity, [
+                                { value: 'cozy', label: 'Cozy' },
+                                { value: 'compact', label: 'Compact' }
+                            ])}
+                        </div>
+
+                        <div class="cust-row">
+                            <div class="cust-row-meta">
+                                <div class="cust-row-title">Message Text Size</div>
+                                <div class="cust-row-desc">Pick the most comfortable reading size for messages.</div>
+                            </div>
+                            ${segGroupHtml('textSize', activeTextSize, [
+                                { value: 'small', label: 'Small' },
+                                { value: 'default', label: 'Default' },
+                                { value: 'large', label: 'Large' }
+                            ])}
+                        </div>
+
+                        <div class="cust-row cust-row-last">
+                            <div class="cust-row-meta">
+                                <div class="cust-row-title">Chat Background Pattern</div>
+                                <div class="cust-row-desc">Lightweight CSS texture behind your messages with zero lag.</div>
+                            </div>
+                            ${segGroupHtml('bgPattern', activePattern, [
+                                { value: 'none', label: 'None' },
+                                { value: 'dots', label: 'Soft Dots' },
+                                { value: 'grid', label: 'Subtle Grid' },
+                                { value: 'starfield', label: 'Starfield' }
+                            ])}
+                        </div>
+                    </div>
+
+                    <div class="cust-card cust-card-wallpaper">
+                        <div class="cust-card-head">
+                            <h3 class="cust-card-title">Chat Wallpaper</h3>
+                            <p class="cust-card-subtitle">Subtle backdrop texture behind your conversation feed.</p>
+                        </div>
+                        <div id="settings-wallpaper-grid" class="wallpaper-grid cust-wallpaper-grid"></div>
+                    </div>
+
+                    <div id="settings-app-icon-section" class="cust-card orion-app-icon-section" style="display: none;">
+                        <div class="cust-card-head">
+                            <h3 class="cust-card-title">Custom App Icon</h3>
+                            <p class="cust-card-subtitle">Choose Orion&apos;s home screen icon. Switching briefly refreshes the app.</p>
+                        </div>
+                        <div id="settings-app-icon-grid" class="orion-app-icon-grid"></div>
+                    </div>
                 </div>
             </div>
         `;
@@ -2487,7 +2505,7 @@ function mountFullAppearanceHub(target) {
                 const on = animToggle.checked;
                 window.Orion?.themeAnimations?.setEnabled?.(on);
                 setAppearancePref('particles', on ? (window.Orion?.themeAnimations?.getIntensity?.() || 'full') : 'off');
-                if (animIntensityRow) animIntensityRow.style.display = on ? '' : 'none';
+                if (animIntensityRow) animIntensityRow.classList.toggle('is-disabled', !on);
                 updateThemeLivePreviewBanner();
                 if (previewCanvas) window.Orion?.themeAnimations?.mountPreview?.(previewCanvas, getCurThemeId());
             };
