@@ -2387,7 +2387,7 @@ function mountFullAppearanceHub(target) {
                         <div class="cust-row">
                             <div class="cust-row-meta">
                                 <div class="cust-row-title">Theme Music</div>
-                                <div id="theme-music-now-playing" class="cust-row-desc">${musicOn ? `Now playing: ${escapeHTML(curTrack)}` : 'Relaxing ambient audio matched to your active theme.'}</div>
+                                <div id="theme-music-now-playing" class="cust-row-desc">${escapeHTML(audioApi?.getNowPlayingText ? audioApi.getNowPlayingText(audioApi.getActiveTheme?.()) : (musicOn ? `Now playing: ${curTrack}` : 'Relaxing ambient audio matched to your active theme.'))}</div>
                             </div>
                             <label class="switch" aria-label="Toggle theme music">
                                 <input type="checkbox" id="toggle-theme-music" ${musicOn ? 'checked' : ''}>
@@ -2404,7 +2404,7 @@ function mountFullAppearanceHub(target) {
                             <div class="cust-row cust-row-nested cust-row-last">
                                 <div class="cust-row-meta">
                                     <div class="cust-row-title">Play in Background</div>
-                                    <div class="cust-row-desc">Keep playing when switching tabs or minimizing Orion.</div>
+                                    <div class="cust-row-desc">Keep playing when switching tabs or minimizing Orion. YouTube seasonal tracks may pause on screen-lock or mobile background.</div>
                                 </div>
                                 <label class="switch" aria-label="Play theme music in background">
                                     <input type="checkbox" id="toggle-theme-music-bg" ${musicBg ? 'checked' : ''}>
@@ -2538,9 +2538,9 @@ function mountFullAppearanceHub(target) {
                 if (musicExtra) musicExtra.style.display = on ? '' : 'none';
                 if (musicLabel) {
                     const tr = window.OrionThemeAudio?.getTrackInfo?.(getCurThemeId())?.title || 'Theme Ambient';
-                    musicLabel.textContent = on
-                        ? `Now playing: ${tr}`
-                        : 'Relaxing ambient audio matched to your active theme.';
+                    musicLabel.textContent = window.OrionThemeAudio?.getNowPlayingText
+                        ? window.OrionThemeAudio.getNowPlayingText(getCurThemeId())
+                        : (on ? `Now playing: ${tr}` : 'Relaxing ambient audio matched to your active theme.');
                 }
             };
         }
@@ -3350,7 +3350,9 @@ export function applyTheme(themeId) {
             window.OrionThemeAudio?.sync?.(themeId);
             const musicLabelEl = document.getElementById('theme-music-now-playing');
             if (musicLabelEl && window.OrionThemeAudio?.isEnabled?.()) {
-                musicLabelEl.textContent = `Now playing: ${window.OrionThemeAudio.getTrackInfo(themeId).title}`;
+                musicLabelEl.textContent = window.OrionThemeAudio.getNowPlayingText
+                    ? window.OrionThemeAudio.getNowPlayingText(themeId)
+                    : `Now playing: ${window.OrionThemeAudio.getTrackInfo(themeId).title}`;
             }
             // Unified canvas engine handles all non-holiday themes cleanly
             const isHolidayCanvasThemeCheck = Boolean(window.Orion?.themes?.HOLIDAY_THEMES?.[themeId]);

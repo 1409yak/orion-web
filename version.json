@@ -1,9 +1,9 @@
 {
-  "version": "2.0.163",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.163/bundle.zip",
-  "checksum": "be8fc9fb2e75a92201f48a71feb90e1b4278545edced3482852f9e269e80441a",
+  "version": "2.0.164",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.164/bundle.zip",
+  "checksum": "a9c684fc5444fd1f6314dad42dde9a439eed6a8043ad2ee3ab5a4d2007b846f2",
   "postToUpdates": false,
-  "notes": "Silent OTA: redesigned Nameplates hub with centered 920px container, pinned Live Preview Card (Members row & Bottom User Bar), Reset to Default button, Default (None) card, visual banner tiles, hover previews, and S24 Ultra two-region mobile scroll layout.",
+  "notes": "Silent OTA: wired seasonal New Year YouTube IFrame music adapter (8Bj3ZGjXwco — Снег над Ленинградом, Микаэл Таривердиев) into the seasonal Christmas/New Year theme with automatic cutoff after 2027-01-15T23:59:59Z, built-in Web Audio winter fallback, MediaSession metadata, and volume/auto-pause integration.",
   "apkVersion": "2.0.149",
   "apkVersionCode": 20024,
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.149/Orion-v2.0.149.apk",
