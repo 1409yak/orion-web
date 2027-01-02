@@ -2315,6 +2315,11 @@ function mountFullAppearanceHub(target) {
         const animApi = window.Orion?.themeAnimations;
         const animOn = animApi ? animApi.isEnabled() : (getAppearancePref('particles') !== 'off');
         const animIntensity = animApi ? animApi.getIntensity() : getAppearancePref('particles');
+        const audioApi = window.OrionThemeAudio;
+        const musicOn = audioApi ? audioApi.isEnabled() : false;
+        const musicVol = audioApi ? Math.round(audioApi.getVolume() * 100) : 35;
+        const musicBg = audioApi ? audioApi.isPlayInBackground() : false;
+        const curTrack = audioApi ? audioApi.getTrackInfo().title : 'Theme Ambient';
 
         const segGroupHtml = (prefKey, currentVal, options) => `
             <div class="appearance-seg-group" data-appearance-pref="${prefKey}">
@@ -2354,6 +2359,36 @@ function mountFullAppearanceHub(target) {
                             { value: 'subtle', label: 'Subtle' },
                             { value: 'full', label: 'Full' }
                         ])}
+                    </div>
+                </div>
+
+                <div class="settings-section-group theme-music-control-card">
+                    <div class="appearance-control-row theme-anim-toggle-row">
+                        <div class="appearance-control-meta">
+                            <div class="settings-row-title">Theme Music</div>
+                            <div id="theme-music-now-playing" class="settings-row-desc">${musicOn ? `Now playing: ${escapeHTML(curTrack)}` : 'Relaxing ambient audio matched to your active theme.'}</div>
+                        </div>
+                        <label class="switch" aria-label="Toggle theme music">
+                            <input type="checkbox" id="toggle-theme-music" ${musicOn ? 'checked' : ''}>
+                            <span class="switch-slider"></span>
+                        </label>
+                    </div>
+                    <div id="theme-music-extra-controls" style="display: ${musicOn ? '' : 'none'};">
+                        <div class="theme-music-volume-row">
+                            <span class="settings-row-desc" style="font-size: 12px; min-width: 50px;">Volume</span>
+                            <input type="range" id="theme-music-volume-slider" class="theme-music-slider" min="0" max="100" value="${musicVol}" aria-label="Theme music volume">
+                            <span id="theme-music-volume-label" class="theme-music-vol-label">${musicVol}%</span>
+                        </div>
+                        <div class="theme-music-bg-row">
+                            <div class="appearance-control-meta">
+                                <div class="settings-row-title" style="font-size: 12.5px;">Play in Background</div>
+                                <div class="settings-row-desc">Keep playing when switching tabs or minimizing Orion.</div>
+                            </div>
+                            <label class="switch" aria-label="Play theme music in background">
+                                <input type="checkbox" id="toggle-theme-music-bg" ${musicBg ? 'checked' : ''}>
+                                <span class="switch-slider"></span>
+                            </label>
+                        </div>
                     </div>
                 </div>
 
@@ -2455,6 +2490,39 @@ function mountFullAppearanceHub(target) {
                 if (animIntensityRow) animIntensityRow.style.display = on ? '' : 'none';
                 updateThemeLivePreviewBanner();
                 if (previewCanvas) window.Orion?.themeAnimations?.mountPreview?.(previewCanvas, getCurThemeId());
+            };
+        }
+
+        const musicToggle = document.getElementById('toggle-theme-music');
+        const musicExtra = document.getElementById('theme-music-extra-controls');
+        const musicLabel = document.getElementById('theme-music-now-playing');
+        const musicSlider = document.getElementById('theme-music-volume-slider');
+        const musicVolLabel = document.getElementById('theme-music-volume-label');
+        const musicBgToggle = document.getElementById('toggle-theme-music-bg');
+
+        if (musicToggle) {
+            musicToggle.onchange = () => {
+                const on = musicToggle.checked;
+                window.OrionThemeAudio?.setEnabled?.(on);
+                if (musicExtra) musicExtra.style.display = on ? '' : 'none';
+                if (musicLabel) {
+                    const tr = window.OrionThemeAudio?.getTrackInfo?.(getCurThemeId())?.title || 'Theme Ambient';
+                    musicLabel.textContent = on
+                        ? `Now playing: ${tr}`
+                        : 'Relaxing ambient audio matched to your active theme.';
+                }
+            };
+        }
+        if (musicSlider) {
+            musicSlider.oninput = () => {
+                const v = Number(musicSlider.value) || 0;
+                if (musicVolLabel) musicVolLabel.textContent = `${v}%`;
+                window.OrionThemeAudio?.setVolume?.(v / 100);
+            };
+        }
+        if (musicBgToggle) {
+            musicBgToggle.onchange = () => {
+                window.OrionThemeAudio?.setPlayInBackground?.(musicBgToggle.checked);
             };
         }
 
@@ -3110,6 +3178,11 @@ export function applyTheme(themeId) {
             window.Orion.themeAnimations.sync(themeId);
             const pCanvas = document.getElementById('orion-preview-anim-canvas');
             if (pCanvas) window.Orion.themeAnimations.mountPreview(pCanvas, themeId);
+            window.OrionThemeAudio?.sync?.(themeId);
+            const musicLabelEl = document.getElementById('theme-music-now-playing');
+            if (musicLabelEl && window.OrionThemeAudio?.isEnabled?.()) {
+                musicLabelEl.textContent = `Now playing: ${window.OrionThemeAudio.getTrackInfo(themeId).title}`;
+            }
             // Unified canvas engine handles all non-holiday themes cleanly
             const isHolidayCanvasThemeCheck = Boolean(window.Orion?.themes?.HOLIDAY_THEMES?.[themeId]);
             if (!isHolidayCanvasThemeCheck && themeId !== 'christmas') {

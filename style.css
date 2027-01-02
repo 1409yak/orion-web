@@ -2948,7 +2948,22 @@ body.theme-hacker .sent .chat-link-inline { color: #006400; }
 /* Keep existing */
 body.theme-pixel { image-rendering: pixelated; --accent: #ff9e00; --glass-accent: #ff9e00; --solid-bg: #181410; --solid-panel: #241e18; --mention-active-text: #000; --mention-menu-bg: rgba(255, 158, 0, 0.1); --mention-bg: rgba(255, 158, 0, 0.2); --mention-border: #ff9e00; }
 
-body.theme-pastel { background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%); --accent: #a18cd1; --glass-accent: #a18cd1; --solid-bg: #2d242a; --solid-panel: #3a2e36; color: #444; --text: #444; --mention-active-text: #444; --mention-menu-bg: rgba(161, 140, 209, 0.3); --mention-bg: rgba(161, 140, 209, 0.2); --mention-border: #a18cd1; --mention-text: #444; }
+body.theme-pastel {
+    background: linear-gradient(135deg, #ffe3eb 0%, #f6e4ff 52%, #e6eeff 100%);
+    --accent: #9b6fd4;
+    --glass-accent: #9b6fd4;
+    --solid-bg: #f6e8f2;
+    --solid-panel: #fff6fb;
+    color: #2d2238;
+    --text: #2d2238;
+    --text-color: #2d2238;
+    --text-muted: #6b5b7b;
+    --mention-active-text: #2d2238;
+    --mention-menu-bg: rgba(255, 246, 251, 0.96);
+    --mention-bg: rgba(155, 111, 212, 0.16);
+    --mention-border: #9b6fd4;
+    --mention-text: #2d2238;
+}
 
 body.theme-sci-fi { background: radial-gradient(circle at center, #1b2735 0%, #090a0f 100%); --accent: #00f2ff; --glass-accent: #00f2ff; --solid-bg: #090a0f; --solid-panel: #121520; --mention-active-text: #fff; --mention-menu-bg: rgba(0, 242, 255, 0.1); --mention-bg: rgba(0, 242, 255, 0.2); --mention-border: #00f2ff; }
 
@@ -36938,6 +36953,197 @@ html[data-theme-anim="off"] .orion-preview-anim-canvas {
         height: auto !important;
         gap: 8px !important;
     }
+}
+
+/* ===== Cute/Pastel & Light-Theme Contrast Layer (WCAG AA) ===== */
+body.orion-beta.theme-pastel {
+    --o2-bg-rail: rgba(248, 232, 245, 0.88);
+    --o2-bg-sidebar: rgba(252, 240, 250, 0.84);
+    --o2-bg-stage: rgba(255, 246, 252, 0.42);
+    --o2-bg-elevated: rgba(255, 255, 255, 0.88);
+    --o2-bg-hover: rgba(120, 82, 160, 0.08);
+    --o2-bg-active: rgba(155, 111, 212, 0.16);
+    --o2-border: rgba(110, 78, 145, 0.14);
+    --o2-border-strong: rgba(110, 78, 145, 0.24);
+    --o2-text: #2d2238;
+    --o2-text-secondary: #4e3f60;
+    --o2-text-muted: #6b5b7b;
+    --o2-accent: #8f63cc;
+    color: #2d2238;
+}
+
+/* Sidebar text, group cards, channel headers & + icons */
+body.theme-pastel .glass-sidebar,
+body.theme-retro .glass-sidebar {
+    color: #2d2238;
+}
+
+body.theme-pastel .sidebar-group-header,
+body.theme-pastel .group-title,
+body.theme-pastel .chat-link,
+body.theme-pastel .chat-link-title,
+body.theme-pastel .o2-brand-title,
+body.theme-pastel .o2-icon-btn,
+body.theme-pastel .o2-settings-gear-btn,
+body.theme-pastel .orion-switch-acct-btn,
+body.theme-retro .sidebar-group-header,
+body.theme-retro .chat-link {
+    color: #2d2238 !important;
+}
+
+body.theme-pastel .sidebar-category-label,
+body.theme-pastel .channel-section-title,
+body.theme-pastel .voice-empty-hint,
+body.theme-pastel .empty-channels-hint,
+body.theme-pastel .chat-link-preview,
+body.theme-retro .sidebar-category-label,
+body.theme-retro .channel-section-title {
+    color: #6b5b7b !important;
+}
+
+body.theme-pastel .sidebar-group-wrap {
+    background: rgba(255, 244, 251, 0.72) !important;
+    border: 1px solid rgba(155, 111, 212, 0.18) !important;
+    border-radius: 12px;
+}
+
+/* Chat header, retention badge, date dividers & timestamps */
+body.theme-pastel .chat-header-glass,
+body.theme-pastel #chat-header-bar {
+    color: #2d2238 !important;
+    background: rgba(255, 245, 252, 0.78) !important;
+    border-bottom: 1px solid rgba(155, 111, 212, 0.16) !important;
+}
+
+body.theme-pastel #chat-retention-badge,
+body.theme-pastel .date-divider,
+body.theme-pastel .date-divider span,
+body.theme-pastel .chat-date-separator span,
+body.theme-retro #chat-retention-badge,
+body.theme-retro .date-divider span {
+    background: rgba(255, 255, 255, 0.82) !important;
+    color: #4f3d63 !important;
+    border: 1px solid rgba(155, 111, 212, 0.2) !important;
+}
+
+body.theme-pastel .msg-time,
+body.theme-pastel .message-time,
+body.theme-pastel .msg-timestamp,
+body.theme-retro .msg-time,
+body.theme-retro .message-time {
+    color: #6b5b7b !important;
+}
+
+/* Right Members Panel */
+body.theme-pastel #chat-members-sidebar,
+body.theme-pastel .glass-members-sidebar,
+body.theme-pastel .members-section-header,
+body.theme-pastel .member-role-heading,
+body.theme-pastel .mobile-members-title,
+body.theme-retro .members-section-header {
+    color: #5d4d6e !important;
+}
+
+body.theme-pastel .glass-members-sidebar {
+    background: rgba(252, 240, 250, 0.78) !important;
+    border-left: 1px solid rgba(155, 111, 212, 0.16) !important;
+}
+
+body.theme-pastel .member-name {
+    color: #2d2238 !important;
+}
+
+/* Bottom Message Composer Capsule & Soft Pastel Bottom Fade */
+body.theme-pastel .glass-input-area .input-wrapper,
+body.theme-pastel #message-input-wrapper,
+body.orion-beta.theme-pastel .input-wrapper {
+    background: rgba(255, 255, 255, 0.88) !important;
+    border: 1px solid rgba(155, 111, 212, 0.28) !important;
+    box-shadow: 0 6px 22px rgba(155, 111, 212, 0.14) !important;
+}
+
+body.theme-pastel #message-input {
+    color: #2a1f36 !important;
+    caret-color: #8f63cc !important;
+}
+
+body.theme-pastel #message-input::placeholder {
+    color: #7c6a91 !important;
+}
+
+body.theme-pastel #message-input-wrapper .emoji-trigger-btn,
+body.theme-pastel #message-input-wrapper .o2-composer-ico-btn,
+body.theme-pastel #message-input-wrapper .orion-rephrase-btn,
+body.theme-pastel #message-input-wrapper .send-icon-btn {
+    color: #5d437d !important;
+}
+
+body.theme-pastel .chat-bottom-fade,
+body.theme-retro .chat-bottom-fade {
+    background: linear-gradient(
+        to bottom,
+        rgba(248, 232, 246, 0) 0%,
+        rgba(248, 232, 246, 0.24) 38%,
+        rgba(246, 228, 255, 0.62) 76%,
+        rgba(246, 228, 255, 0.86) 100%
+    ) !important;
+}
+
+/* ===== Theme Music Controls & Quick Mute Dock Button ===== */
+.theme-music-control-card {
+    margin-bottom: 12px;
+}
+
+.theme-music-volume-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+body.theme-pastel .theme-music-volume-row,
+body.theme-retro .theme-music-volume-row {
+    border-top-color: rgba(110, 78, 145, 0.14);
+}
+
+.theme-music-slider {
+    flex: 1 1 auto;
+    accent-color: var(--o2-accent, var(--accent, #6c7bff));
+    cursor: pointer;
+}
+
+.theme-music-vol-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    min-width: 34px;
+    text-align: right;
+    opacity: 0.8;
+}
+
+.theme-music-bg-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+body.theme-pastel .theme-music-bg-row,
+body.theme-retro .theme-music-bg-row {
+    border-top-color: rgba(110, 78, 145, 0.14);
+}
+
+.o2-dock-music-btn {
+    position: relative;
+    color: var(--o2-accent, var(--accent, #6c7bff));
+}
+
+.o2-dock-music-btn.is-muted {
+    opacity: 0.45;
 }
 
 /* ===== Premium AI Rephrase Composer UI ===== */

@@ -270,14 +270,15 @@ function createScene(themeId, w, h, intensity, isPreview) {
             });
         }
     } else if (themeId === 'pastel') {
-        const hearts = cnt(24);
-        const colors = ['rgba(255,154,190,', 'rgba(195,160,255,', 'rgba(160,220,255,'];
+        const hearts = cnt(30);
+        const colors = ['rgba(244,114,182,', 'rgba(167,139,250,', 'rgba(96,165,250,', 'rgba(251,146,60,'];
         for (let i = 0; i < hearts; i++) {
             items.push({
                 x: rand(0, w), y: rand(0, h + 30),
-                vy: -rand(14, 30), sway: rand(8, 20), phase: rand(0, Math.PI * 2),
-                r: rand(4, 9), color: colors[i % colors.length],
-                kind: i % 3 === 0 ? 'heart' : 'sparkle',
+                vy: -rand(14, 30), sway: rand(8, 22), phase: rand(0, Math.PI * 2),
+                r: rand(4.5, 9.5), color: colors[i % colors.length],
+                kind: i % 3 === 0 ? 'heart' : (i % 3 === 1 ? 'sparkle' : 'puff'),
+                alpha: rand(0.36, 0.56),
             });
         }
     } else if (themeId === 'sci-fi') {
@@ -640,9 +641,14 @@ function stepAndDraw(ctx, themeId, scene, w, h, dt, intensity) {
             p.y += p.vy * dt;
             p.x += Math.sin(t * 1.1 + p.phase) * p.sway * dt;
             if (p.y < -20) { p.y = h + 20; p.x = rand(0, w); }
-            const a = 0.48 * alphaMult;
+            const a = (p.alpha || 0.48) * alphaMult;
             if (p.kind === 'heart') {
                 drawHeart(ctx, p.x, p.y, p.r, `${p.color}${a.toFixed(3)})`);
+            } else if (p.kind === 'puff') {
+                ctx.fillStyle = `${p.color}${(a * 0.55).toFixed(3)})`;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r * 1.15, 0, Math.PI * 2);
+                ctx.fill();
             } else {
                 drawFourPointSparkle(ctx, p.x, p.y, p.r, `${p.color}${a.toFixed(3)})`);
             }

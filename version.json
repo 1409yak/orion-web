@@ -1,9 +1,9 @@
 {
-  "version": "2.0.160",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.160/bundle.zip",
-  "checksum": "a5e0d6afe82bc03486a809035a95bdf2376fefb24f9f750a033b5695d5e290d2",
+  "version": "2.0.161",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.161/bundle.zip",
+  "checksum": "bf9e0baaa1fbe6f174482d460aa25be28feac997b8b3c97d4dfbedf4e7834f23",
   "postToUpdates": false,
-  "notes": "Silent OTA: unified all Appearance & Theme controls into Customisation menu, added dedicated Theme Animations toggle (Subtle/Full), overhauled Rainy Night midnight-slate palette, and launched a unified canvas animation engine for all 24 themes.",
+  "notes": "Silent OTA: fixed Cute/Pastel (and light-theme) contrast across sidebar, headers, dividers, members panel, composer, and bottom fade; boosted pastel canvas hearts/sparkles/puffs; and added Web Audio Theme Music with 24-theme ambient profiles, volume, Play in Background, auto-pause for calls/media, and dock quick-mute icon.",
   "apkVersion": "2.0.149",
   "apkVersionCode": 20024,
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.149/Orion-v2.0.149.apk",
