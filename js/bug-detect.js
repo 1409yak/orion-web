@@ -100,12 +100,20 @@ async function formatBugWithWorkerFallback(rawText) {
     return fallback;
 }
 
+const BUG_ICON_SVG = '<svg class="orion-quick-bug-ico" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="6" width="8" height="14" rx="4"></rect><path d="M9 6V4a3 3 0 0 1 6 0v2"></path><path d="M4 13h4"></path><path d="M16 13h4"></path><path d="M5 8l3 2"></path><path d="M19 8l-3 2"></path><path d="M5 18l3-2"></path><path d="M19 18l-3-2"></path></svg>';
+
+function setReportBtnLabel(btn, text, withIcon = true) {
+    btn.innerHTML = withIcon
+        ? `${BUG_ICON_SVG}<span>${text}</span>`
+        : `<span>${text}</span>`;
+}
+
 async function submitQuickBugReport(msgId, rawText, pillEl, reportBtn) {
     const myUid = auth?.currentUser?.uid || '';
     if (!myUid || !msgId || !rawText) return;
 
     reportBtn.disabled = true;
-    reportBtn.textContent = 'Reporting...';
+    setReportBtnLabel(reportBtn, 'Reporting…', false);
     pillEl.classList.add('is-busy');
 
     try {
@@ -148,7 +156,7 @@ async function submitQuickBugReport(msgId, rawText, pillEl, reportBtn) {
 
         pillEl.classList.remove('is-busy');
         pillEl.classList.add('is-reported');
-        reportBtn.textContent = '✓ Reported';
+        setReportBtnLabel(reportBtn, '✓ Reported', false);
         reportBtn.disabled = true;
         const dismissBtn = pillEl.querySelector('.orion-quick-bug-dismiss');
         if (dismissBtn) dismissBtn.style.display = 'none';
@@ -157,7 +165,7 @@ async function submitQuickBugReport(msgId, rawText, pillEl, reportBtn) {
     } catch (err) {
         pillEl.classList.remove('is-busy');
         reportBtn.disabled = false;
-        reportBtn.textContent = '🐞 Report bug';
+        setReportBtnLabel(reportBtn, 'Report', true);
         showNotification(`Could not save bug report: ${err?.message || 'try again'}`, 'error');
     }
 }
@@ -173,13 +181,13 @@ function createBugPill(msgId, rawText, state) {
 
     if (state === 'reported') {
         pill.classList.add('is-reported');
-        btn.textContent = '✓ Reported';
+        setReportBtnLabel(btn, '✓ Reported', false);
         btn.disabled = true;
         pill.appendChild(btn);
         return pill;
     }
 
-    btn.textContent = '🐞 Report bug';
+    setReportBtnLabel(btn, 'Report', true);
     btn.setAttribute('aria-label', 'Report this message as a bug to Bugs & Suggestions');
     btn.addEventListener('click', (e) => {
         e.preventDefault();
@@ -232,7 +240,13 @@ function inspectMessageNode(wrap) {
 
     const pill = createBugPill(msgId, rawText, resolvedMap[msgId]);
     wrap.classList.add('has-quick-bug-hint');
-    wrap.appendChild(pill);
+    // Mount strictly inside the message content column — never underneath the avatar
+    const contentCol = wrap.querySelector('.msg-content-col') || wrap.querySelector('.msg-body') || wrap.querySelector('.message-content');
+    if (contentCol) {
+        contentCol.appendChild(pill);
+    } else {
+        wrap.appendChild(pill);
+    }
 }
 
 function scanMessagesContainer() {

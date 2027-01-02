@@ -26521,77 +26521,77 @@ body.theme-christmas #messages-container {
 
 body.orion-beta .glass-main #messages-container,
 #messages-container {
-    padding-bottom: var(--composer-clearance, 76px) !important;
+    padding-bottom: calc(var(--composer-clearance, 76px) + 22px) !important;
 }
 
 body.orion-beta .glass-main.has-typing #messages-container,
 .chat-center-column.has-typing #messages-container,
 #messages-container.has-typing {
-    padding-bottom: calc(var(--composer-clearance, 76px) + 28px) !important;
+    padding-bottom: calc(var(--composer-clearance, 76px) + 22px) !important;
 }
 
 body.orion-beta .glass-main.o2-has-docked-preview #messages-container,
 .chat-center-column.has-reply #messages-container,
 #messages-container.has-reply {
-    padding-bottom: var(--composer-clearance, 134px) !important;
+    padding-bottom: calc(var(--composer-clearance, 134px) + 22px) !important;
 }
 
 body.orion-beta .glass-main.has-typing.o2-has-docked-preview #messages-container,
 body.orion-beta .glass-main.has-typing.has-reply #messages-container,
 .chat-center-column.has-typing.has-reply #messages-container,
 #messages-container.has-typing.has-reply {
-    padding-bottom: calc(var(--composer-clearance, 134px) + 28px) !important;
+    padding-bottom: calc(var(--composer-clearance, 134px) + 22px) !important;
 }
 
 /* Bug/Suggestion selector bar & Upload progress bar clearance */
 .glass-main.has-bugs-bar #messages-container,
 .chat-center-column.has-bugs-bar #messages-container,
 #messages-container.has-bugs-bar {
-    padding-bottom: var(--composer-clearance, 126px) !important;
+    padding-bottom: calc(var(--composer-clearance, 126px) + 22px) !important;
 }
 .glass-main.has-bugs-bar.has-typing #messages-container,
 .chat-center-column.has-bugs-bar.has-typing #messages-container,
 #messages-container.has-bugs-bar.has-typing {
-    padding-bottom: calc(var(--composer-clearance, 126px) + 28px) !important;
+    padding-bottom: calc(var(--composer-clearance, 126px) + 22px) !important;
 }
 .glass-main.has-bugs-bar.has-reply #messages-container,
 .glass-main.has-bugs-bar.o2-has-docked-preview #messages-container,
 .chat-center-column.has-bugs-bar.has-reply #messages-container,
 #messages-container.has-bugs-bar.has-reply {
-    padding-bottom: var(--composer-clearance, 184px) !important;
+    padding-bottom: calc(var(--composer-clearance, 184px) + 22px) !important;
 }
 .glass-main.has-bugs-bar.has-typing.has-reply #messages-container,
 .glass-main.has-bugs-bar.has-typing.o2-has-docked-preview #messages-container,
 .chat-center-column.has-bugs-bar.has-typing.has-reply #messages-container,
 #messages-container.has-bugs-bar.has-typing.has-reply {
-    padding-bottom: calc(var(--composer-clearance, 184px) + 28px) !important;
+    padding-bottom: calc(var(--composer-clearance, 184px) + 22px) !important;
 }
 
 .glass-main.has-upload-bar #messages-container,
 .chat-center-column.has-upload-bar #messages-container,
 #messages-container.has-upload-bar {
-    padding-bottom: var(--composer-clearance, 118px) !important;
+    padding-bottom: calc(var(--composer-clearance, 118px) + 22px) !important;
 }
 .glass-main.has-upload-bar.has-bugs-bar #messages-container,
 .chat-center-column.has-upload-bar.has-bugs-bar #messages-container,
 #messages-container.has-upload-bar.has-bugs-bar {
-    padding-bottom: var(--composer-clearance, 168px) !important;
+    padding-bottom: calc(var(--composer-clearance, 168px) + 22px) !important;
 }
 .glass-main.has-upload-bar.has-typing #messages-container,
 .chat-center-column.has-upload-bar.has-typing #messages-container,
 #messages-container.has-upload-bar.has-typing {
-    padding-bottom: calc(var(--composer-clearance, 118px) + 28px) !important;
+    padding-bottom: calc(var(--composer-clearance, 118px) + 22px) !important;
 }
 .glass-main.has-upload-bar.has-reply #messages-container,
 .glass-main.has-upload-bar.o2-has-docked-preview #messages-container,
 .chat-center-column.has-upload-bar.has-reply #messages-container,
 #messages-container.has-upload-bar.has-reply {
-    padding-bottom: var(--composer-clearance, 174px) !important;
+    padding-bottom: calc(var(--composer-clearance, 174px) + 22px) !important;
 }
 .glass-main.has-upload-bar.has-bugs-bar.has-typing.has-reply #messages-container,
 .chat-center-column.has-upload-bar.has-bugs-bar.has-typing.has-reply #messages-container,
 #messages-container.has-upload-bar.has-bugs-bar.has-typing.has-reply {
-    padding-bottom: calc(var(--composer-clearance, 232px) + 28px) !important;
+    padding-bottom: calc(var(--composer-clearance, 232px) + 22px) !important;
 }
 
 /* VIP badge pill inside full profile modal */
@@ -37157,50 +37157,63 @@ html[data-bubble-style="glass"] .theme-prev-msg.outgoing .theme-prev-bubble {
     box-shadow: 0 0 6px color-mix(in srgb, var(--o2-accent, var(--accent, #6c7bff)) 70%, transparent);
 }
 
-/* Subtle sender-only quick bug report pill */
+/* Subtle sender-only single-line micro-link inside message content column */
 .orion-quick-bug-pill {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
-    align-self: flex-end;
-    margin-top: 4px;
-    margin-right: 4px;
-    padding: 2px 4px 2px 8px;
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--o2-bg-elevated, var(--glass-bg, #181b25)) 88%, var(--o2-accent, var(--accent, #6c7bff)) 12%);
-    border: 1px solid color-mix(in srgb, var(--o2-border-strong, rgba(255, 255, 255, 0.14)) 70%, transparent);
-    color: var(--text-color, #fff);
+    gap: 4px;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    width: fit-content;
+    max-width: fit-content;
+    margin-top: 2px;
+    padding: 2px 4px;
+    background: transparent;
+    border: none;
+    color: var(--text-muted, var(--text-color, rgba(255, 255, 255, 0.7)));
     font-size: 11px;
-    line-height: 1.2;
-    opacity: 0.78;
-    transition: opacity 0.16s ease, border-color 0.16s ease;
+    line-height: 1;
+    opacity: 0.45;
+    transition: opacity 0.15s ease;
+    vertical-align: middle;
 }
 
-.orion-quick-bug-pill:hover {
-    opacity: 1;
-    border-color: color-mix(in srgb, var(--o2-accent, var(--accent, #6c7bff)) 55%, transparent);
+.orion-quick-bug-pill:hover,
+.orion-quick-bug-pill:focus-within,
+.orion-quick-bug-pill:active {
+    opacity: 0.9;
 }
 
 .orion-quick-bug-pill.is-reported {
-    opacity: 0.88;
-    padding-right: 8px;
-    border-color: rgba(52, 211, 153, 0.45);
+    opacity: 0.65;
     color: #6ee7b7;
 }
 
 .orion-quick-bug-pill.is-busy {
-    opacity: 0.65;
+    opacity: 0.6;
 }
 
 .orion-quick-bug-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    flex-wrap: nowrap;
     border: none;
     background: transparent;
     color: inherit;
     font-size: 11px;
     font-weight: 500;
-    padding: 1px 2px;
+    line-height: 1;
+    padding: 0;
     cursor: pointer;
-    line-height: 1.2;
+}
+
+.orion-quick-bug-ico {
+    width: 11px;
+    height: 11px;
+    flex-shrink: 0;
+    opacity: 0.9;
 }
 
 .orion-quick-bug-btn:disabled {
@@ -37208,16 +37221,19 @@ html[data-bubble-style="glass"] .theme-prev-msg.outgoing .theme-prev-bubble {
 }
 
 .orion-quick-bug-dismiss {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border: none;
     background: transparent;
-    color: var(--text-muted, rgba(255, 255, 255, 0.55));
-    font-size: 13px;
+    color: inherit;
+    font-size: 12px;
     line-height: 1;
-    padding: 0 4px;
+    padding: 0 2px;
     cursor: pointer;
-    border-radius: 50%;
+    opacity: 0.75;
 }
 
 .orion-quick-bug-dismiss:hover {
-    color: var(--text-color, #fff);
+    opacity: 1;
 }

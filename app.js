@@ -8897,23 +8897,15 @@ async function openChat(chatId, title) {
         if (centerCol) centerCol.classList.toggle('has-typing', active);
         if (glassMain) glassMain.classList.toggle('has-typing', active);
         if (feedEl) feedEl.classList.toggle('has-typing', active);
-        if (active && feedEl && !orionState.userScrolledUp) {
-            orionState.isProgrammaticScroll = true;
-            requestAnimationFrame(() => {
-                if (!orionState.userScrolledUp && feedEl.isConnected) {
-                    orionState.isProgrammaticScroll = true;
-                    feedEl.scrollTop = feedEl.scrollHeight;
-                }
-                setTimeout(() => { orionState.isProgrammaticScroll = false; }, 60);
-            });
-        }
+        // Zero layout shift: never modify scrollTop or message feed height when typing toggles
     };
 
     const typingIndicator = document.getElementById('typing-indicator') || createTypingIndicator();
     typingIndicator.classList.remove('is-active');
     syncTypingReserveClass(false);
-    typingIndicator.style.display = (isSystemChannelId(chatId) || isSavedMessages) ? 'none' : '';
+    typingIndicator.style.display = (isSystemChannelId(chatId) || isSavedMessages) ? 'none' : 'flex';
     typingIndicator.style.visibility = 'hidden';
+    typingIndicator.style.opacity = '0';
     typingIndicator.innerHTML = '';
 
     const chatRef = ref(db, `chats/${chatId}`);
@@ -9294,10 +9286,10 @@ async function openChat(chatId, title) {
             typingIndicator.innerHTML = `<span class="typing-dots" aria-hidden="true"><span></span><span></span><span></span></span><span class="typing-label">${labelHtml}</span>`;
             typingIndicator.classList.remove('typing-hiding');
             typingIndicator.classList.add('is-active');
-            typingIndicator.style.display = '';
+            typingIndicator.style.display = 'flex';
             typingIndicator.style.visibility = 'visible';
+            typingIndicator.style.opacity = '1';
             syncTypingReserveClass(true);
-            if (typeof window.positionReplyPreview === 'function') window.positionReplyPreview();
 
             if (soonestExpiryMs !== null) {
                 typingStaleTimer = setTimeout(() => {
@@ -9306,11 +9298,10 @@ async function openChat(chatId, title) {
             }
         } else {
             typingIndicator.classList.remove('typing-hiding', 'is-active');
-            typingIndicator.style.display = (isSystemChannelId(chatId) || isSavedMessages) ? 'none' : '';
+            typingIndicator.style.display = (isSystemChannelId(chatId) || isSavedMessages) ? 'none' : 'flex';
             typingIndicator.style.visibility = 'hidden';
-            typingIndicator.innerHTML = '';
+            typingIndicator.style.opacity = '0';
             syncTypingReserveClass(false);
-            if (typeof window.positionReplyPreview === 'function') window.positionReplyPreview();
         }
     };
 
