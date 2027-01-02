@@ -1308,30 +1308,156 @@ export function getStickerDisplayName(stickerMeta) {
     return stickerMeta.originalFileName || "Unnamed Sticker";
 }
 
-export function showNotification(message, type = 'info', onClick = null) {
+const AUTO_REPORT_LOOP_REGEX = /saved to bugs|bug report|could not save bug report|report submitted|failed to send bug report|wait \d+s before sending another/i;
+const AUTO_REPORT_BENIGN_REGEX = /please enter|is empty|cannot be empty|too short|too long|characters or fewer|password|invalid email|already in use|select a chat first|open a chat first|must be at least|do not match|not matching/i;
+const AUTO_REPORT_CODE_REGEX = /\b((?:SUM|REP|DL|ERR|FCM|NOTIF|AUTH)-\d{2,}|HTTP\s+\d{3})\b/i;
+const AUTO_REPORT_COOLDOWN_MS = 60000;
+const _autoReportCooldownByKey = new Map();
+
+function stripHtmlForReport(raw) {
+    return String(raw || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function detectActiveOrionView() {
+    try {
+        const openModal = document.querySelector('.modal.is-open, .modal[style*="display: flex"], .modal[style*="display:flex"]');
+        if (openModal?.id) {
+            if (/settings/i.test(openModal.id)) return 'settings';
+            if (/summary/i.test(openModal.id)) return 'summarize';
+            return `modal:${openModal.id}`;
+        }
+        if (document.getElementById('chat-view')?.style?.display !== 'none' && orionState?.currentChatId) return 'chat';
+        return 'app';
+    } catch (_) {
+        return 'app';
+    }
+}
+
+export function createOrionAutoReportButton(rawErrorMessage, opts = {}) {
+    const cleanText = stripHtmlForReport(rawErrorMessage);
+    if (!cleanText) return null;
+    const codeMatch = cleanText.match(AUTO_REPORT_CODE_REGEX);
+    const errorCode = String(opts.errorCode || (codeMatch ? codeMatch[1].toUpperCase() : '')).trim();
+    const view = String(opts.view || detectActiveOrionView()).trim();
+    const source = String(opts.source || 'auto-failed-notif').trim();
+    const dedupeKey = `${errorCode}|${cleanText.toLowerCase().slice(0, 120)}`;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'orion-toast-report-btn';
+    btn.textContent = 'Report';
+    btn.setAttribute('aria-label', 'Report this error to Bugs & Suggestions');
+
+    btn.addEventListener('click', async (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (btn.disabled) return;
+        if (typeof opts.onInteract === 'function') opts.onInteract();
+
+        const lastAt = _autoReportCooldownByKey.get(dedupeKey) || 0;
+        if (Date.now() - lastAt < AUTO_REPORT_COOLDOWN_MS) {
+            btn.disabled = true;
+            btn.classList.add('is-reported');
+            btn.textContent = '✓ Reported';
+            if (typeof opts.onDone === 'function') opts.onDone();
+            return;
+        }
+
+        if (typeof window.submitOrionAutoBugReport !== 'function') {
+            btn.disabled = false;
+            btn.textContent = 'Report';
+            return;
+        }
+
+        btn.disabled = true;
+        btn.classList.add('is-busy');
+        btn.textContent = 'Reporting…';
+        try {
+            await window.submitOrionAutoBugReport({
+                errorMessage: cleanText,
+                errorCode,
+                view,
+                source,
+            });
+            _autoReportCooldownByKey.set(dedupeKey, Date.now());
+            btn.classList.remove('is-busy');
+            btn.classList.add('is-reported');
+            btn.textContent = '✓ Reported';
+            if (typeof opts.onDone === 'function') opts.onDone();
+        } catch (err) {
+            btn.classList.remove('is-busy');
+            btn.disabled = false;
+            btn.textContent = 'Retry';
+        }
+    });
+    return btn;
+}
+window.createOrionAutoReportButton = createOrionAutoReportButton;
+
+export function showNotification(message, type = 'info', onClick = null, options = null) {
     const container = document.getElementById('notification-container');
     if (!container) return;
+    const opts = options && typeof options === 'object' ? options : {};
+    const plainMsg = stripHtmlForReport(message);
+    const isFailureType = type === 'error' || type === 'fail';
+    const isReportable = Boolean(
+        isFailureType &&
+        opts.reportable !== false &&
+        !AUTO_REPORT_LOOP_REGEX.test(plainMsg) &&
+        !AUTO_REPORT_BENIGN_REGEX.test(plainMsg) &&
+        auth?.currentUser?.uid
+    );
+
     const notification = document.createElement('div');
-    notification.className = `notification ${type}`;
-    notification.innerHTML = message; // Already escaped or trusted content
-    container.appendChild(notification);
-    if (window.twemoji) twemoji.parse(notification);
+    notification.className = `notification ${type}${isReportable ? ' has-report-action' : ''}`;
 
     const removeNotify = () => {
+        if (notification.dataset.removing === '1') return;
+        notification.dataset.removing = '1';
         notification.classList.add('fade-out');
         notification.addEventListener('animationend', () => notification.remove(), { once: true });
     };
-    setTimeout(removeNotify, 4000);
+
+    let dismissTimer = setTimeout(removeNotify, isReportable ? 7500 : 4000);
+
+    if (isReportable) {
+        const textSpan = document.createElement('span');
+        textSpan.className = 'notification-msg-text';
+        textSpan.innerHTML = message;
+        notification.appendChild(textSpan);
+
+        const reportBtn = createOrionAutoReportButton(plainMsg, {
+            errorCode: opts.errorCode,
+            view: opts.view,
+            source: opts.source || 'auto-failed-notif',
+            onInteract: () => {
+                if (dismissTimer) { clearTimeout(dismissTimer); dismissTimer = null; }
+            },
+            onDone: () => {
+                dismissTimer = setTimeout(removeNotify, 2200);
+            },
+        });
+        if (reportBtn) notification.appendChild(reportBtn);
+    } else {
+        notification.innerHTML = message; // Already escaped or trusted content
+    }
+
+    container.appendChild(notification);
+    if (window.twemoji) twemoji.parse(notification);
 
     if (typeof onClick === 'function') {
         notification.style.cursor = 'pointer';
-        notification.onclick = () => {
+        notification.onclick = (ev) => {
+            if (ev?.target?.closest?.('.orion-toast-report-btn')) return;
             onClick();
             notification.style.opacity = '0';
             setTimeout(() => notification.remove(), 300);
         };
     } else {
-        notification.onclick = removeNotify;
+        notification.onclick = (ev) => {
+            if (ev?.target?.closest?.('.orion-toast-report-btn')) return;
+            removeNotify();
+        };
     }
 }
 
@@ -1761,7 +1887,7 @@ export async function fetchWorkerWithAuth(url, options = {}) {
     return response;
 }
 
-export const CURRENT_APP_VERSION = '2.0.165';
+export const CURRENT_APP_VERSION = '2.0.166';
 
 export const CURRENT_VERSION = CURRENT_APP_VERSION;
 

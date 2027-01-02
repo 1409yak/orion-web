@@ -169,6 +169,14 @@ function renderLoading(bodyEl) {
 
 function renderMessageNote(bodyEl, metaEl, copyBtn, text, isError = false) {
     bodyEl.innerHTML = `<div class="orion-summary-note ${isError ? 'is-error' : ''}">${escapeHTML(text)}</div>`;
+    if (isError && typeof window.createOrionAutoReportButton === 'function') {
+        const noteEl = bodyEl.querySelector('.orion-summary-note');
+        const btn = window.createOrionAutoReportButton(text, { view: 'summarize', source: 'auto-failed-notif' });
+        if (noteEl && btn) {
+            noteEl.appendChild(document.createTextNode(' '));
+            noteEl.appendChild(btn);
+        }
+    }
     metaEl.textContent = 'Private to you';
     copyBtn.disabled = true;
     activeSummaryTextForCopy = '';

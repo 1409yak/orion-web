@@ -9,6 +9,7 @@ import {
     CURRENT_APP_VERSION,
     CLOUDFLARE_FCM_WORKER_URL,
     BUG_REPORTS_CHANNEL_ID,
+    getChatMessagesBasePath,
     showNotification,
 } from './config.js';
 import { dispatchBugReportToAppsScript } from './moderation.js';
@@ -108,6 +109,97 @@ function setReportBtnLabel(btn, text, withIcon = true) {
         : `<span>${text}</span>`;
 }
 
+export async function submitOrionBugReport({
+    title = '',
+    description = '',
+    rawMessage = '',
+    source = 'quick-chat-report',
+    originChatId = '',
+    originMessageId = '',
+    errorCode = '',
+    view = '',
+} = {}) {
+    const myUid = auth?.currentUser?.uid || '';
+    if (!myUid) {
+        throw new Error('Please sign in to submit a bug report.');
+    }
+    const basePath = getChatMessagesBasePath(BUG_REPORTS_CHANNEL_ID, myUid);
+    if (!basePath) {
+        throw new Error('Bug report path unavailable.');
+    }
+    const reporterName = getCurrentReporterName();
+    const now = Date.now();
+    const platform = getPlatformLabel();
+    const appVersion = String(CURRENT_APP_VERSION || 'unknown');
+    const cleanTitle = String(title || '').trim().slice(0, 140);
+    const cleanDesc = String(description || rawMessage || '').trim().slice(0, 1400);
+    const formattedText = cleanTitle && cleanDesc && cleanTitle !== cleanDesc
+        ? `[Bug] ${cleanTitle}\n${cleanDesc}`
+        : `[Bug] ${cleanDesc || cleanTitle || 'Bug report'}`;
+
+    // Save to member's private writable node: bugReports/{uid}
+    // (RTDB rules keep messages/channel_bug_reports admin-only, while bugReports/{uid} allows owner read/write.)
+    const bugMsgRef = push(ref(db, basePath));
+    await set(bugMsgRef, {
+        sender_id: myUid,
+        senderName: reporterName,
+        text: formattedText.slice(0, 1500),
+        timestamp: now,
+        appVersion,
+        platform,
+        userAgent: String(navigator?.userAgent || '').slice(0, 240),
+        viewport: `${window.innerWidth || 0}x${window.innerHeight || 0}`,
+        reportedBy: myUid,
+        reportedByName: reporterName,
+        source: String(source || 'quick-chat-report'),
+        category: 'bug',
+        title: cleanTitle,
+        description: cleanDesc,
+        originChatId: String(originChatId || ''),
+        originMessageId: String(originMessageId || ''),
+        ...(errorCode ? { errorCode: String(errorCode).slice(0, 32) } : {}),
+        ...(view ? { view: String(view).slice(0, 64) } : {}),
+    });
+
+    // Also log to Apps Script Bugs Doc via protected Worker route (non-blocking)
+    dispatchBugReportToAppsScript({
+        username: reporterName,
+        message: formattedText,
+        category: 'bug',
+    }).catch(() => {});
+
+    return { ok: true, id: bugMsgRef.key || '' };
+}
+
+window.submitOrionAutoBugReport = async function({
+    errorMessage = '',
+    errorCode = '',
+    view = '',
+    source = 'auto-failed-notif',
+} = {}) {
+    const cleanMsg = String(errorMessage || '').replace(/\s+/g, ' ').trim().slice(0, 400);
+    if (!cleanMsg) return { ok: false, reason: 'empty' };
+    const codePart = errorCode ? ` (${errorCode})` : '';
+    const shortMsg = cleanMsg.length > 72 ? `${cleanMsg.slice(0, 69)}…` : cleanMsg;
+    const title = `[Auto] Failed notification${codePart}: ${shortMsg}`;
+    const descLines = [
+        `Error: ${cleanMsg}`,
+        errorCode ? `Code: ${errorCode}` : '',
+        view ? `View: ${view}` : '',
+        `Version: ${String(CURRENT_APP_VERSION || 'unknown')}`,
+        `Platform: ${getPlatformLabel()}`,
+        `Viewport: ${window.innerWidth || 0}x${window.innerHeight || 0}`,
+    ].filter(Boolean);
+    return submitOrionBugReport({
+        title,
+        description: descLines.join('\n'),
+        rawMessage: cleanMsg,
+        source,
+        errorCode,
+        view,
+    });
+};
+
 async function submitQuickBugReport(msgId, rawText, pillEl, reportBtn) {
     const myUid = auth?.currentUser?.uid || '';
     if (!myUid || !msgId || !rawText) return;
@@ -118,38 +210,15 @@ async function submitQuickBugReport(msgId, rawText, pillEl, reportBtn) {
 
     try {
         const { title, description } = await formatBugWithWorkerFallback(rawText);
-        const reporterName = getCurrentReporterName();
-        const now = Date.now();
-        const platform = getPlatformLabel();
-        const appVersion = String(CURRENT_APP_VERSION || 'unknown');
-        const formattedText = title && description && title !== description
-            ? `[Bug] ${title}\n${description}`
-            : `[Bug] ${description || rawText}`;
-
-        // 1. Save directly into Orion's exact Bugs & Suggestions RTDB channel
-        const bugMsgRef = push(ref(db, `messages/${BUG_REPORTS_CHANNEL_ID}`));
-        await set(bugMsgRef, {
-            sender_id: myUid,
-            senderName: reporterName,
-            text: formattedText.slice(0, 1500),
-            timestamp: now,
-            appVersion,
-            platform,
-            reportedBy: myUid,
-            source: 'quick-chat-report',
-            category: 'bug',
+        await submitOrionBugReport({
             title,
             description,
+            rawMessage: rawText,
+            source: 'quick-chat-report',
             originChatId: orionState?.currentChatId || '',
             originMessageId: msgId,
+            view: 'chat',
         });
-
-        // 2. Also log to Apps Script Bugs Doc via existing protected Worker route
-        dispatchBugReportToAppsScript({
-            username: reporterName,
-            message: formattedText,
-            category: 'bug',
-        }).catch(() => {});
 
         resolvedMap[msgId] = 'reported';
         saveResolvedMap();
@@ -161,12 +230,12 @@ async function submitQuickBugReport(msgId, rawText, pillEl, reportBtn) {
         const dismissBtn = pillEl.querySelector('.orion-quick-bug-dismiss');
         if (dismissBtn) dismissBtn.style.display = 'none';
 
-        showNotification('Saved to Bugs & Suggestions', 'success');
+        showNotification('Saved to Bugs & Suggestions', 'success', null, { reportable: false });
     } catch (err) {
         pillEl.classList.remove('is-busy');
         reportBtn.disabled = false;
         setReportBtnLabel(reportBtn, 'Report', true);
-        showNotification(`Could not save bug report: ${err?.message || 'try again'}`, 'error');
+        showNotification(`Could not save bug report: ${err?.message || 'try again'}`, 'error', null, { reportable: false });
     }
 }
 

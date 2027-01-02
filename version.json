@@ -1,9 +1,9 @@
 {
-  "version": "2.0.165",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.165/bundle.zip",
-  "checksum": "b7a64beebef9c3c18aba5fedc3b10ca594211787427e62322736416f53a291d3",
+  "version": "2.0.166",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.166/bundle.zip",
+  "checksum": "5abc9b8004f78f562d1d4795fd9ed45e08a3ee2f6c6a5610c380296bef56b193",
   "postToUpdates": false,
-  "notes": "Silent OTA: overhauled '+' composer menu into a minimalist popover, removed Voice Notes (Voice/Video Calls untouched), moved /poll, /quote, /countdown, and /games to slash-command-only interactive menus with icons and autocomplete (including a new Quote creator modal), renamed Photos & Videos vs Document cleanly, and hid Clipboard paste on PC/desktop.",
+  "notes": "Silent OTA: fixed PERMISSION_DENIED on quick chat bug reports for non-admin members by writing to member-owned bugReports/{uid} instead of admin-only messages/channel_bug_reports, and added automatic one-tap Report buttons to error toasts and AI summarize/rephrase failure notes with loop guards and deduplication.",
   "apkVersion": "2.0.149",
   "apkVersionCode": 20024,
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.149/Orion-v2.0.149.apk",

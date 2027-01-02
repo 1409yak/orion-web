@@ -148,6 +148,13 @@ function showRephraseError(msg) {
     if (preview) preview.style.display = 'none';
     if (errorEl) {
         errorEl.textContent = msg;
+        if (!/^REP-01\b/i.test(String(msg || '')) && typeof window.createOrionAutoReportButton === 'function') {
+            const btn = window.createOrionAutoReportButton(msg, { view: 'rephrase', source: 'auto-failed-notif' });
+            if (btn) {
+                errorEl.appendChild(document.createTextNode(' '));
+                errorEl.appendChild(btn);
+            }
+        }
         errorEl.style.display = 'block';
     }
     if (useBtn) useBtn.disabled = true;

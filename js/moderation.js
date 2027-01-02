@@ -299,7 +299,7 @@ export async function dispatchBugReportToAppsScript({ username, message, categor
                 if (errJson?.retryAfter) retryAfter = Number(errJson.retryAfter) || retryAfter;
                 if (errJson?.error) msgText = errJson.error;
             } catch (_) {}
-            showNotification(msgText || `Please wait ${retryAfter}s before sending another bug report or suggestion.`, 'error');
+            showNotification(msgText || `Please wait ${retryAfter}s before sending another bug report or suggestion.`, 'error', null, { reportable: false });
             return;
         }
         if (!res.ok) {
