@@ -1,9 +1,9 @@
 {
-  "version": "2.0.158",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.158/bundle.zip",
-  "checksum": "07c070ce32823530244ed4cd4dfd45b93428d0a94c195e5408bc76a84477bf5b",
+  "version": "2.0.159",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.159/bundle.zip",
+  "checksum": "7886aff4460da13d4872e4bc30ffef23a19fe85e3e50cbe96327c23ff62ac2ad",
   "postToUpdates": false,
-  "notes": "Silent OTA: refined sender-only quick 'Report' bug control into a single-line ghost micro-link inside .msg-content-col, and eliminated typing-status layout shift by keeping fixed static bottom padding and removing dynamic scrollTop jumps.",
+  "notes": "Silent OTA: fixed cross-chat draft ghosting after sending or switching chats, plus Catch Me Up AI summaries, Premium AI Rephrase, and one-tap bug reporting.",
   "apkVersion": "2.0.149",
   "apkVersionCode": 20024,
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.149/Orion-v2.0.149.apk",

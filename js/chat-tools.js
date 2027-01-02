@@ -3571,9 +3571,18 @@ export function scheduleChatDraftSave(chatId, text) {
     }
     const timer = setTimeout(() => {
         draftSaveTimers.delete(chatId);
+        // Guard against delayed timers writing into a chat after switching or sending
+        if (orionState.currentChatId !== chatId) return;
+        const liveInput = document.getElementById('message-input');
+        if (liveInput && !liveInput.disabled && liveInput.value !== str) return;
         setChatDraftImmediate(chatId, str);
     }, 150);
     draftSaveTimers.set(chatId, timer);
+}
+
+export function cancelAllPendingChatDraftTimers() {
+    draftSaveTimers.forEach((timer) => clearTimeout(timer));
+    draftSaveTimers.clear();
 }
 
 export function flushAllPendingChatDrafts() {
@@ -3589,6 +3598,7 @@ window.getChatDraft = getChatDraft;
 window.setChatDraftImmediate = setChatDraftImmediate;
 window.clearChatDraft = clearChatDraft;
 window.scheduleChatDraftSave = scheduleChatDraftSave;
+window.cancelAllPendingChatDraftTimers = cancelAllPendingChatDraftTimers;
 window.flushAllPendingChatDrafts = flushAllPendingChatDrafts;
 window.refreshSidebarChatPreview = refreshSidebarChatPreview;
 

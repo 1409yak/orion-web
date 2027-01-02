@@ -8497,7 +8497,15 @@ async function openChat(chatId, title) {
     if (prevChatId && prevChatId !== chatId) {
         const prevInput = document.getElementById('message-input');
         if (prevInput && !prevInput.disabled && !orionState.currentEditingMessage) {
-            setChatDraftImmediate(prevChatId, prevInput.value);
+            const isRecentGhost = Boolean(
+                prevInput.value.trim() &&
+                Date.now() - (window._orionLastSentAt || 0) < 800 &&
+                prevInput.value.trim() === (window._orionLastSentDraftText || '')
+            );
+            setChatDraftImmediate(prevChatId, isRecentGhost ? '' : prevInput.value);
+        }
+        if (typeof window.cancelAllPendingChatDraftTimers === 'function') {
+            window.cancelAllPendingChatDraftTimers();
         }
         const prevCont = document.getElementById('messages-container');
         const prevCache = window.chatMessageCache?.get(prevChatId);
@@ -13297,6 +13305,8 @@ async function sendMessage(eventOrUnused = null, options = null) {
             input.value = '';
             if (typeof autoResizeMessageInput === 'function') autoResizeMessageInput();
         }
+        window._orionLastSentDraftText = String(captionText || '').trim();
+        window._orionLastSentAt = Date.now();
         clearChatDraft(destChatId);
         clearStagedAttachments();
         exitReplyMode();
@@ -13519,6 +13529,8 @@ async function sendMessage(eventOrUnused = null, options = null) {
         if (typeof autoResizeMessageInput === 'function') autoResizeMessageInput();
     }
     if (!hasOverrideText) {
+        window._orionLastSentDraftText = String(txt || '').trim();
+        window._orionLastSentAt = Date.now();
         clearChatDraft(destChatId);
         updateInputButtons();
         if (typeof syncComposerTypingMode === 'function') syncComposerTypingMode('send');
@@ -14299,7 +14311,15 @@ messageInput.oninput = (e) => {
     updateInputButtons();
     autoResizeMessageInput();
     if (!orionState.currentEditingMessage && orionState.currentChatId) {
-        scheduleChatDraftSave(orionState.currentChatId, val);
+        const trimmedVal = String(val || '').trim();
+        const isPostSendImeGhost = Boolean(
+            trimmedVal &&
+            Date.now() - (window._orionLastSentAt || 0) < 800 &&
+            trimmedVal === (window._orionLastSentDraftText || '')
+        );
+        if (!isPostSendImeGhost) {
+            scheduleChatDraftSave(orionState.currentChatId, val);
+        }
     }
 };
 
