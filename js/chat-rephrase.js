@@ -13,8 +13,10 @@ const TONES = [
     { id: 'calm', label: 'Calm' },
 ];
 
+const rephraseCache = new Map();
 let activeTone = 'diplomatic';
 let sourceDraft = '';
+let cachedChatId = '';
 let latestRephrased = '';
 let undoOriginalDraft = null;
 let undoExpectedText = null;
@@ -22,6 +24,20 @@ let isApplyingProgrammaticInput = false;
 let activeAbortController = null;
 let isCardOpen = false;
 let isLoading = false;
+
+function getCacheKey(draft, tone) {
+    return `${String(draft || '').trim()}::${tone}`;
+}
+
+function clearRephraseCache() {
+    rephraseCache.clear();
+    syncTonePills();
+}
+
+function getToneLabel(toneId) {
+    const found = TONES.find((t) => t.id === toneId);
+    return found ? found.label : 'Diplomatic';
+}
 
 function isUserPremiumEligible() {
     try {
@@ -97,13 +113,20 @@ function syncButtonState() {
 }
 
 function syncTonePills() {
-    const { toneRow } = getComposerEls();
-    if (!toneRow) return;
-    toneRow.querySelectorAll('.orion-rephrase-tone-pill').forEach((pill) => {
-        const active = pill.dataset.tone === activeTone;
-        pill.classList.toggle('is-active', active);
-        pill.setAttribute('aria-pressed', active ? 'true' : 'false');
-    });
+    const { toneRow, retryBtn } = getComposerEls();
+    if (toneRow) {
+        toneRow.querySelectorAll('.orion-rephrase-tone-pill').forEach((pill) => {
+            const tone = pill.dataset.tone;
+            const active = tone === activeTone;
+            const isCached = Boolean(sourceDraft.trim()) && rephraseCache.has(getCacheKey(sourceDraft, tone));
+            pill.classList.toggle('is-active', active);
+            pill.classList.toggle('is-cached', isCached);
+            pill.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+    }
+    if (retryBtn) {
+        retryBtn.textContent = `↻ Retry ${getToneLabel(activeTone)}`;
+    }
 }
 
 function setLoadingState(loading) {
@@ -178,6 +201,29 @@ async function runRephrase({ tone = activeTone, retry = false } = {}) {
     }
 
     activeTone = TONES.some((t) => t.id === tone) ? tone : 'diplomatic';
+    const cacheKey = getCacheKey(text, activeTone);
+
+    // Instant switching: return cached result immediately with zero spinner & zero network call
+    if (!retry && rephraseCache.has(cacheKey)) {
+        if (activeAbortController) {
+            try { activeAbortController.abort(); } catch (_) {}
+            activeAbortController = null;
+        }
+        const cachedText = rephraseCache.get(cacheKey);
+        latestRephrased = cachedText;
+        if (errorEl) {
+            errorEl.style.display = 'none';
+            errorEl.textContent = '';
+        }
+        if (preview) {
+            preview.textContent = cachedText;
+            preview.style.display = 'block';
+        }
+        setLoadingState(false);
+        syncTonePills();
+        return;
+    }
+
     syncTonePills();
 
     if (activeAbortController) {
@@ -227,6 +273,7 @@ async function runRephrase({ tone = activeTone, retry = false } = {}) {
             return;
         }
 
+        rephraseCache.set(cacheKey, cleaned);
         latestRephrased = cleaned;
         if (errorEl) {
             errorEl.style.display = 'none';
@@ -237,6 +284,7 @@ async function runRephrase({ tone = activeTone, retry = false } = {}) {
             preview.style.display = 'block';
         }
         setLoadingState(false);
+        syncTonePills();
     } catch (err) {
         if (err?.name === 'AbortError') return;
         showRephraseError(
@@ -282,7 +330,13 @@ function openCard() {
         return;
     }
 
-    sourceDraft = String(input.value || '');
+    const activeChat = String(orionState?.currentChatId || '');
+    const nextDraft = String(input.value || '');
+    if (activeChat !== cachedChatId || nextDraft.trim() !== sourceDraft.trim()) {
+        clearRephraseCache();
+        cachedChatId = activeChat;
+    }
+    sourceDraft = nextDraft;
     latestRephrased = '';
     isCardOpen = true;
     card.style.display = 'flex';
@@ -369,6 +423,10 @@ function bindEvents() {
         els.input.dataset.orionRephraseInputBound = '1';
         els.input.addEventListener('input', () => {
             if (isApplyingProgrammaticInput) return;
+            // Clear per-tone cache whenever the user edits the source draft
+            if (rephraseCache.size > 0 && els.input.value.trim() !== sourceDraft.trim()) {
+                clearRephraseCache();
+            }
             if (undoExpectedText !== null && els.input.value !== undoExpectedText) {
                 hideUndoPill();
             }
@@ -382,12 +440,16 @@ function bindEvents() {
                 e.stopPropagation();
                 closeCard(false);
             }
+            if (e.key === 'Enter' && !e.shiftKey) {
+                clearRephraseCache();
+            }
         });
     }
 
     if (els.sendBtn && !els.sendBtn.dataset.orionRephraseSendBound) {
         els.sendBtn.dataset.orionRephraseSendBound = '1';
         els.sendBtn.addEventListener('click', () => {
+            clearRephraseCache();
             hideUndoPill();
             if (isCardOpen) closeCard(true);
         });
@@ -406,12 +468,19 @@ function initRephrase() {
         isOpen: () => isCardOpen,
         syncPremiumState: syncButtonState,
         clearUndo: hideUndoPill,
+        clearCache: clearRephraseCache,
     };
 
-    // Keep lock badge in sync whenever profile updates asynchronously
+    // Keep lock badge synced & auto-clear cache when user switches chats
     const syncTimer = setInterval(() => {
         syncButtonState();
-    }, 2500);
+        const curChat = String(orionState?.currentChatId || '');
+        if (curChat && cachedChatId && curChat !== cachedChatId) {
+            clearRephraseCache();
+            cachedChatId = curChat;
+            if (isCardOpen) closeCard(true);
+        }
+    }, 1500);
     window.addEventListener('beforeunload', () => clearInterval(syncTimer), { once: true });
 }
 

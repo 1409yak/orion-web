@@ -37143,3 +37143,81 @@ html[data-bubble-style="glass"] .theme-prev-msg.outgoing .theme-prev-bubble {
         font-size: 11px;
     }
 }
+
+/* Cached tone ready indicator dot */
+.orion-rephrase-tone-pill.is-cached::after {
+    content: "";
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    margin-left: 5px;
+    border-radius: 50%;
+    background: var(--o2-accent, var(--accent, #6c7bff));
+    vertical-align: middle;
+    box-shadow: 0 0 6px color-mix(in srgb, var(--o2-accent, var(--accent, #6c7bff)) 70%, transparent);
+}
+
+/* Subtle sender-only quick bug report pill */
+.orion-quick-bug-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    align-self: flex-end;
+    margin-top: 4px;
+    margin-right: 4px;
+    padding: 2px 4px 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--o2-bg-elevated, var(--glass-bg, #181b25)) 88%, var(--o2-accent, var(--accent, #6c7bff)) 12%);
+    border: 1px solid color-mix(in srgb, var(--o2-border-strong, rgba(255, 255, 255, 0.14)) 70%, transparent);
+    color: var(--text-color, #fff);
+    font-size: 11px;
+    line-height: 1.2;
+    opacity: 0.78;
+    transition: opacity 0.16s ease, border-color 0.16s ease;
+}
+
+.orion-quick-bug-pill:hover {
+    opacity: 1;
+    border-color: color-mix(in srgb, var(--o2-accent, var(--accent, #6c7bff)) 55%, transparent);
+}
+
+.orion-quick-bug-pill.is-reported {
+    opacity: 0.88;
+    padding-right: 8px;
+    border-color: rgba(52, 211, 153, 0.45);
+    color: #6ee7b7;
+}
+
+.orion-quick-bug-pill.is-busy {
+    opacity: 0.65;
+}
+
+.orion-quick-bug-btn {
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 1px 2px;
+    cursor: pointer;
+    line-height: 1.2;
+}
+
+.orion-quick-bug-btn:disabled {
+    cursor: default;
+}
+
+.orion-quick-bug-dismiss {
+    border: none;
+    background: transparent;
+    color: var(--text-muted, rgba(255, 255, 255, 0.55));
+    font-size: 13px;
+    line-height: 1;
+    padding: 0 4px;
+    cursor: pointer;
+    border-radius: 50%;
+}
+
+.orion-quick-bug-dismiss:hover {
+    color: var(--text-color, #fff);
+}

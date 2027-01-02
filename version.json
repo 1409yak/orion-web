@@ -1,9 +1,9 @@
 {
-  "version": "2.0.156",
-  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.156/bundle.zip",
-  "checksum": "2020927b414717b7197230efdb55b56ceecdd1c8fe4c6d5665cbf27dc2c7ec80",
+  "version": "2.0.157",
+  "url": "https://orion-fcm-worker.gaim.workers.dev/download-ota/v2.0.157/bundle.zip",
+  "checksum": "9c3b511b12580517c7d93184935ef89ae352fbc08fc894206d2f8ea9d4a76d8e",
   "postToUpdates": false,
-  "notes": "Silent OTA: added Premium-only AI Rephrase composer feature (Diplomatic, Articulate, Professional, Calm tones) with server-side RTDB Premium verification, loading shimmer, Retry/Use/Cancel actions, and one-tap Undo rephrase pill.",
+  "notes": "Silent OTA: added per-tone in-memory caching & per-category Retry button to AI Rephrase, fixed stale v2.0.153 web version display/cache-busting (now v2.0.157), and added subtle sender-only quick 'Report bug' pill with optional /format-bug Worker formatter saving to Bugs & Suggestions.",
   "apkVersion": "2.0.149",
   "apkVersionCode": 20024,
   "apkUrl": "https://github.com/1409yak/orion-chat/releases/download/v2.0.149/Orion-v2.0.149.apk",

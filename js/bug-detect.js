@@ -1,0 +1,280 @@
+/* Orion Chat — Subtle Client-Side "Bug" Detection + Sender-Only Quick Report Pill */
+import {
+    auth,
+    db,
+    ref,
+    push,
+    set,
+    orionState,
+    CURRENT_APP_VERSION,
+    CLOUDFLARE_FCM_WORKER_URL,
+    BUG_REPORTS_CHANNEL_ID,
+    showNotification,
+} from './config.js';
+import { dispatchBugReportToAppsScript } from './moderation.js';
+
+const BUG_WORD_REGEX = /\bbug(s|gy|ged)?\b/i;
+const RESOLVED_STORAGE_KEY = 'orion_quick_bug_resolved_v1';
+const FORMAT_BUG_TIMEOUT_MS = 3500;
+
+let resolvedMap = loadResolvedMap();
+let observer = null;
+let scanScheduled = false;
+
+function loadResolvedMap() {
+    try {
+        const raw = localStorage.getItem(RESOLVED_STORAGE_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch (_) {
+        return {};
+    }
+}
+
+function saveResolvedMap() {
+    try {
+        const keys = Object.keys(resolvedMap);
+        if (keys.length > 300) {
+            const trimmed = {};
+            keys.slice(-250).forEach((k) => {
+                trimmed[k] = resolvedMap[k];
+            });
+            resolvedMap = trimmed;
+        }
+        localStorage.setItem(RESOLVED_STORAGE_KEY, JSON.stringify(resolvedMap));
+    } catch (_) {}
+}
+
+function getPlatformLabel() {
+    if (window.Capacitor?.isNativePlatform?.()) {
+        return window.Capacitor.getPlatform?.() || 'android';
+    }
+    return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ? 'mobile-web' : 'web';
+}
+
+function getCurrentReporterName() {
+    const u = window.currentUserData || {};
+    return String(
+        u.displayName || u.username || window.currentUsername || auth?.currentUser?.displayName || 'User'
+    ).trim() || 'User';
+}
+
+async function formatBugWithWorkerFallback(rawText) {
+    const cleanRaw = String(rawText || '').trim();
+    const firstLine = cleanRaw.split(/\r?\n/)[0].trim();
+    const fallback = {
+        title: firstLine.length > 72 ? `${firstLine.slice(0, 69).trim()}...` : (firstLine || 'Bug report'),
+        description: cleanRaw,
+    };
+
+    try {
+        const idToken = await auth?.currentUser?.getIdToken?.();
+        if (!idToken) return fallback;
+
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), FORMAT_BUG_TIMEOUT_MS);
+        try {
+            const resp = await fetch(`${CLOUDFLARE_FCM_WORKER_URL}/format-bug`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${idToken}`,
+                },
+                signal: controller.signal,
+                body: JSON.stringify({ text: cleanRaw }),
+            });
+            if (!resp.ok) return fallback;
+            const data = await resp.json().catch(() => null);
+            const title = String(data?.title || '').trim();
+            const description = String(data?.description || '').trim();
+            if (title && description && !title.includes('[object Object]') && !description.includes('[object Object]')) {
+                return { title, description };
+            }
+        } finally {
+            clearTimeout(timer);
+        }
+    } catch (_) {
+        // Fallback silently to raw text on timeout/network failure
+    }
+    return fallback;
+}
+
+async function submitQuickBugReport(msgId, rawText, pillEl, reportBtn) {
+    const myUid = auth?.currentUser?.uid || '';
+    if (!myUid || !msgId || !rawText) return;
+
+    reportBtn.disabled = true;
+    reportBtn.textContent = 'Reporting...';
+    pillEl.classList.add('is-busy');
+
+    try {
+        const { title, description } = await formatBugWithWorkerFallback(rawText);
+        const reporterName = getCurrentReporterName();
+        const now = Date.now();
+        const platform = getPlatformLabel();
+        const appVersion = String(CURRENT_APP_VERSION || 'unknown');
+        const formattedText = title && description && title !== description
+            ? `[Bug] ${title}\n${description}`
+            : `[Bug] ${description || rawText}`;
+
+        // 1. Save directly into Orion's exact Bugs & Suggestions RTDB channel
+        const bugMsgRef = push(ref(db, `messages/${BUG_REPORTS_CHANNEL_ID}`));
+        await set(bugMsgRef, {
+            sender_id: myUid,
+            senderName: reporterName,
+            text: formattedText.slice(0, 1500),
+            timestamp: now,
+            appVersion,
+            platform,
+            reportedBy: myUid,
+            source: 'quick-chat-report',
+            category: 'bug',
+            title,
+            description,
+            originChatId: orionState?.currentChatId || '',
+            originMessageId: msgId,
+        });
+
+        // 2. Also log to Apps Script Bugs Doc via existing protected Worker route
+        dispatchBugReportToAppsScript({
+            username: reporterName,
+            message: formattedText,
+            category: 'bug',
+        }).catch(() => {});
+
+        resolvedMap[msgId] = 'reported';
+        saveResolvedMap();
+
+        pillEl.classList.remove('is-busy');
+        pillEl.classList.add('is-reported');
+        reportBtn.textContent = '✓ Reported';
+        reportBtn.disabled = true;
+        const dismissBtn = pillEl.querySelector('.orion-quick-bug-dismiss');
+        if (dismissBtn) dismissBtn.style.display = 'none';
+
+        showNotification('Saved to Bugs & Suggestions', 'success');
+    } catch (err) {
+        pillEl.classList.remove('is-busy');
+        reportBtn.disabled = false;
+        reportBtn.textContent = '🐞 Report bug';
+        showNotification(`Could not save bug report: ${err?.message || 'try again'}`, 'error');
+    }
+}
+
+function createBugPill(msgId, rawText, state) {
+    const pill = document.createElement('div');
+    pill.className = 'orion-quick-bug-pill';
+    pill.dataset.bugMsgId = msgId;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'orion-quick-bug-btn';
+
+    if (state === 'reported') {
+        pill.classList.add('is-reported');
+        btn.textContent = '✓ Reported';
+        btn.disabled = true;
+        pill.appendChild(btn);
+        return pill;
+    }
+
+    btn.textContent = '🐞 Report bug';
+    btn.setAttribute('aria-label', 'Report this message as a bug to Bugs & Suggestions');
+    btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        submitQuickBugReport(msgId, rawText, pill, btn);
+    });
+
+    const dismissBtn = document.createElement('button');
+    dismissBtn.type = 'button';
+    dismissBtn.className = 'orion-quick-bug-dismiss';
+    dismissBtn.setAttribute('aria-label', 'Dismiss bug report suggestion');
+    dismissBtn.textContent = '×';
+    dismissBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        resolvedMap[msgId] = 'dismissed';
+        saveResolvedMap();
+        pill.remove();
+    });
+
+    pill.appendChild(btn);
+    pill.appendChild(dismissBtn);
+    return pill;
+}
+
+function inspectMessageNode(wrap) {
+    if (!wrap || wrap.nodeType !== 1) return;
+    if (!wrap.dataset?.msgId) return;
+
+    const activeChatId = orionState?.currentChatId || '';
+    if (activeChatId === BUG_REPORTS_CHANNEL_ID) return;
+
+    const myUid = auth?.currentUser?.uid || '';
+    if (!myUid) return;
+
+    // Sender ONLY — other participants never see the hint
+    const senderUid = wrap.dataset.senderId || '';
+    if (!senderUid || senderUid !== myUid) return;
+
+    if (wrap.dataset.isSpecial === '1') return;
+    if (wrap.classList.contains('system-msg') || wrap.classList.contains('is-deleted')) return;
+
+    const msgId = wrap.dataset.msgId;
+    if (resolvedMap[msgId] === 'dismissed') return;
+
+    if (wrap.querySelector('.orion-quick-bug-pill')) return;
+
+    const rawText = String(wrap.dataset.textValue || '').trim();
+    if (!rawText || !BUG_WORD_REGEX.test(rawText)) return;
+
+    const pill = createBugPill(msgId, rawText, resolvedMap[msgId]);
+    wrap.classList.add('has-quick-bug-hint');
+    wrap.appendChild(pill);
+}
+
+function scanMessagesContainer() {
+    scanScheduled = false;
+    const container = document.getElementById('messages-container');
+    if (!container) return;
+    const nodes = container.querySelectorAll('[data-msg-id]');
+    for (let i = 0; i < nodes.length; i++) {
+        inspectMessageNode(nodes[i]);
+    }
+}
+
+function scheduleScan() {
+    if (scanScheduled) return;
+    scanScheduled = true;
+    requestAnimationFrame(scanMessagesContainer);
+}
+
+function initBugDetect() {
+    const container = document.getElementById('messages-container');
+    if (container && !observer) {
+        observer = new MutationObserver((mutations) => {
+            for (let i = 0; i < mutations.length; i++) {
+                const m = mutations[i];
+                if (m.addedNodes && m.addedNodes.length > 0) {
+                    scheduleScan();
+                    return;
+                }
+            }
+        });
+        observer.observe(container, { childList: true, subtree: false });
+    }
+    scheduleScan();
+
+    window.Orion = window.Orion || {};
+    window.Orion.bugDetect = {
+        scan: scanMessagesContainer,
+    };
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initBugDetect, { once: true });
+} else {
+    initBugDetect();
+}
